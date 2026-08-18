@@ -14,6 +14,9 @@ import { AddHospitalDialog } from "./AddHospitalDialog";
 import { AddContactDialog } from "./AddContactDialog";
 import { DirectoryTab } from "./DirectoryTab";
 import { WorkerLeaves } from "./WorkerLeaves";
+import { WeeklyPlanPanel } from "./WeeklyPlanPanel";
+import { db } from "@/lib/db";
+import { formatContact } from "@/lib/contacts";
 import { CalendarIcon, MapPin, Target, UserRound, Download } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -21,7 +24,7 @@ import { captureCoords, logStaffLocation } from "@/lib/geolocation";
 import { downloadIcs } from "@/lib/ics";
 
 type Hospital = { id: string; h_name: string; branch_area: string; city: string };
-type Contact = { id: string; contact_name: string; posting_designation: string };
+type Contact = { id: string; salutation: string | null; contact_name: string; posting_designation: string };
 type Task = {
   id: string;
   scheduled_date: string;
@@ -45,6 +48,7 @@ export function WorkerDashboard() {
   const [amount, setAmount] = useState("0");
   const [category, setCategory] = useState<typeof CATEGORIES[number] | "">("");
   const [customReason, setCustomReason] = useState("");
+  const [productNotes, setProductNotes] = useState("");
   const [visitDate, setVisitDate] = useState<Date>(new Date());
   const [submitting, setSubmitting] = useState(false);
 
@@ -54,12 +58,13 @@ export function WorkerDashboard() {
     const { data } = await supabase.from("h_master").select("*").order("h_name");
     setHospitals(data ?? []);
   }
+  // CRITICAL: contacts are always fetched strictly by the selected hospital id.
   async function loadContacts(hid: string) {
     if (!hid) { setContacts([]); return; }
-    const { data } = await supabase.from("h_contacts")
-      .select("id,contact_name,posting_designation")
+    const { data } = await db.from("h_contacts")
+      .select("id,salutation,contact_name,posting_designation")
       .eq("h_id", hid).order("contact_name");
-    setContacts(data ?? []);
+    setContacts((data as Contact[]) ?? []);
   }
   async function loadTasks() {
     const { data } = await supabase
@@ -93,12 +98,13 @@ export function WorkerDashboard() {
 
     setSubmitting(true);
     const coords = await captureCoords();
-    const { data: inserted, error } = await supabase.from("daily_visit_logs").insert({
+    const { data: inserted, error } = await db.from("daily_visit_logs").insert({
       staff_id: u.user.id,
       h_id: hospitalId,
       contact_met_id: contactId || null,
       purpose,
       outcome_notes: notes,
+      product_notes: productNotes.trim() || null,
       visit_date: format(visitDate, "yyyy-MM-dd"),
       expense_amount: Number(amount) || 0,
       expense_category: Number(amount) > 0 ? category : null,
@@ -112,7 +118,7 @@ export function WorkerDashboard() {
       await logStaffLocation({ staffId: u.user.id, coords, source: "visit_log", relatedId: inserted?.id });
     }
     toast.success("Visit logged");
-    setContactId(""); setPurpose(""); setNotes("");
+    setContactId(""); setPurpose(""); setNotes(""); setProductNotes("");
     setAmount("0"); setCategory(""); setCustomReason("");
   }
 
@@ -153,7 +159,8 @@ export function WorkerDashboard() {
         <TabsTrigger value="leaves" className="rounded-none font-bold text-xs sm:text-sm">Leaves</TabsTrigger>
       </TabsList>
 
-      <TabsContent value="log" className="mt-3">
+      <TabsContent value="log" className="mt-3 space-y-3">
+        <div className="px-3 sm:px-0"><WeeklyPlanPanel uid={uid} /></div>
         <Card className="border-2 border-slate-900/10 shadow-none rounded-none sm:rounded-lg">
           <CardHeader className="border-b-2 border-slate-900/10">
             <CardTitle className="text-2xl font-bold tracking-tight">Log New Field Visit</CardTitle>
@@ -196,7 +203,7 @@ export function WorkerDashboard() {
                   <SelectTrigger className="border-2"><SelectValue placeholder={hospitalId ? "Select contact" : "Pick hospital first"} /></SelectTrigger>
                   <SelectContent>
                     {contacts.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.contact_name} — {c.posting_designation}</SelectItem>
+                      <SelectItem key={c.id} value={c.id}>{formatContact(c)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -221,6 +228,13 @@ export function WorkerDashboard() {
               <Label className="font-semibold">Outcome Notes</Label>
               <Textarea rows={4} className="border-2" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What happened during the visit…" />
             </div>
+
+            <div className="space-y-2">
+              <Label className="font-semibold">Product Notes / Feedback</Label>
+              <Textarea rows={3} className="border-2" value={productNotes} onChange={(e) => setProductNotes(e.target.value)}
+                placeholder="Surgical/clinical product inquiries, samples requested, feedback discussed…" />
+            </div>
+
 
             <div className="border-t-2 border-slate-900/10 pt-4 space-y-3">
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">Expense</h3>
