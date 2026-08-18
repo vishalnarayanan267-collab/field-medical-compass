@@ -9,7 +9,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Download, Pencil, Plus, Trash2, X } from "lucide-react";
+import { db } from "@/lib/db";
+import { downloadCsv } from "@/lib/csv";
 
 type Hospital = { id: string; h_name: string; branch_area: string; city: string };
 type Invoice = {
@@ -30,7 +32,9 @@ type Collection = {
   collected_date: string;
   method: string | null;
   reference_note: string | null;
-  invoices: { invoice_number: string; h_master: { h_name: string } | null } | null;
+  verified: boolean;
+  collected_by: string | null;
+  invoices: { invoice_number: string; h_master: { h_name: string; city: string } | null } | null;
 };
 type Expense = {
   id: string;
@@ -58,16 +62,19 @@ export function BillingDashboard() {
   const [colOpen, setColOpen] = useState(false);
   const [newInv, setNewInv] = useState({ invoice_number: "", h_id: "", amount: "", due_date: "", notes: "" });
   const [newCol, setNewCol] = useState({ invoice_id: "", amount: "", method: "Cash", reference_note: "" });
+  const [staffMap, setStaffMap] = useState<Record<string, string>>({});
 
   async function load() {
-    const [h, i, c, e] = await Promise.all([
+    const [h, i, c, e, st] = await Promise.all([
       supabase.from("h_master").select("id,h_name,branch_area,city").order("h_name"),
       supabase.from("invoices").select("*,h_master(h_name,branch_area,city)").order("issued_date", { ascending: false }),
-      supabase.from("collections").select("*,invoices(invoice_number,h_master(h_name))").order("collected_date", { ascending: false }),
+      db.from("collections").select("*,invoices(invoice_number,h_master(h_name,city))").order("collected_date", { ascending: false }),
       supabase.from("daily_visit_logs")
         .select("id,date,visit_date,expense_amount,expense_category,expense_custom_reason,expense_remarks,expense_verified,staff_profiles(staff_name),h_master(h_name,city)")
         .gt("expense_amount", 0).order("visit_date", { ascending: false }),
+      db.from("staff_profiles").select("id,staff_name"),
     ]);
+    setStaffMap(Object.fromEntries(((st.data as { id: string; staff_name: string }[]) ?? []).map((s2) => [s2.id, s2.staff_name])));
     setHospitals((h.data as Hospital[]) ?? []);
     setInvoices((i.data as unknown as Invoice[]) ?? []);
     setCollections((c.data as unknown as Collection[]) ?? []);
@@ -156,6 +163,53 @@ export function BillingDashboard() {
     load();
   }
 
+  async function toggleCollectionVerify(id: string, current: boolean) {
+    const { data: u } = await db.auth.getUser();
+    const { error } = await db.from("collections").update({
+      verified: !current,
+      verified_by: !current ? u.user?.id ?? null : null,
+      verified_at: !current ? new Date().toISOString() : null,
+    }).eq("id", id);
+    if (error) return toast.error(error.message);
+    load();
+  }
+
+  function exportVerifiedCollections() {
+    const rows = collections.filter((c) => c.verified);
+    if (rows.length === 0) return toast.error("No verified collections to export");
+    downloadCsv(
+      `tally_collections_${new Date().toISOString().slice(0, 10)}.csv`,
+      ["Date", "Hospital Name", "Amount", "Payment Mode", "Worker Name", "Verified Status"],
+      rows.map((c) => [
+        c.collected_date,
+        c.invoices?.h_master?.h_name ?? "",
+        Number(c.amount).toFixed(2),
+        c.method ?? "",
+        c.collected_by ? staffMap[c.collected_by] ?? "" : "",
+        "Verified",
+      ]),
+    );
+    toast.success("Collections CSV downloaded");
+  }
+
+  function exportVerifiedExpenses() {
+    const rows = expenses.filter((e) => e.expense_verified);
+    if (rows.length === 0) return toast.error("No verified expenses to export");
+    downloadCsv(
+      `tally_expenses_${new Date().toISOString().slice(0, 10)}.csv`,
+      ["Date", "Hospital Name", "Amount", "Expense Category", "Worker Name", "Verified Status"],
+      rows.map((e) => [
+        e.visit_date ?? e.date,
+        e.h_master?.h_name ?? "",
+        Number(e.expense_amount).toFixed(2),
+        e.expense_category === "Other" ? `Other - ${e.expense_custom_reason ?? ""}` : e.expense_category ?? "",
+        e.staff_profiles?.staff_name ?? "",
+        "Verified",
+      ]),
+    );
+    toast.success("Expenses CSV downloaded");
+  }
+
   const cards = [
     { label: "Invoices", value: totals.invoiceCount },
     { label: "Outstanding", value: `₹${totals.outstanding.toFixed(0)}` },
@@ -237,9 +291,14 @@ export function BillingDashboard() {
         <Card className="border-2 border-slate-900/10 rounded-none shadow-none">
           <CardHeader className="border-b-2 border-slate-900/10 flex flex-row items-center justify-between">
             <CardTitle className="text-xl font-bold">Payment Collections</CardTitle>
-            <Button onClick={() => setColOpen(true)} className="rounded-none bg-slate-900 hover:bg-slate-800 font-bold">
-              <Plus className="h-4 w-4 mr-1" />Record
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={exportVerifiedCollections} className="rounded-none border-2 font-bold">
+                <Download className="h-4 w-4 mr-1" />Export Verified (CSV)
+              </Button>
+              <Button onClick={() => setColOpen(true)} className="rounded-none bg-slate-900 hover:bg-slate-800 font-bold">
+                <Plus className="h-4 w-4 mr-1" />Record
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
@@ -251,12 +310,13 @@ export function BillingDashboard() {
                     <TableHead className="text-white font-bold">Hospital</TableHead>
                     <TableHead className="text-white font-bold">Method</TableHead>
                     <TableHead className="text-white font-bold text-right">Amount</TableHead>
+                    <TableHead className="text-white font-bold text-center">Verify</TableHead>
                     <TableHead className="text-white font-bold text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {collections.length === 0 ? (
-                    <TableRow><TableCell colSpan={6} className="text-center py-6 text-slate-500">No collections</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={7} className="text-center py-6 text-slate-500">No collections</TableCell></TableRow>
                   ) : collections.map((c) => (
                     <TableRow key={c.id} className="border-b border-slate-900/10">
                       <TableCell>{c.collected_date}</TableCell>
@@ -264,6 +324,13 @@ export function BillingDashboard() {
                       <TableCell>{c.invoices?.h_master?.h_name ?? "—"}</TableCell>
                       <TableCell>{c.method ?? "—"}</TableCell>
                       <TableCell className="text-right font-bold">₹{Number(c.amount).toFixed(0)}</TableCell>
+                      <TableCell className="text-center">
+                        <Button size="sm" variant={c.verified ? "default" : "outline"}
+                          onClick={() => toggleCollectionVerify(c.id, c.verified)}
+                          className={"rounded-none font-bold " + (c.verified ? "bg-emerald-600 hover:bg-emerald-700" : "")}>
+                          {c.verified ? <><Check className="h-4 w-4 mr-1" />Verified</> : <><X className="h-4 w-4 mr-1" />Pending</>}
+                        </Button>
+                      </TableCell>
                       <TableCell className="text-right">
                         <Button size="icon" variant="ghost" onClick={() => deleteCollection(c.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
                       </TableCell>
@@ -279,8 +346,13 @@ export function BillingDashboard() {
       <TabsContent value="verify" className="mt-3 px-3 sm:px-0">
         <Card className="border-2 border-slate-900/10 rounded-none shadow-none">
           <CardHeader className="border-b-2 border-slate-900/10">
-            <CardTitle className="text-xl font-bold">Expense Verification Queue</CardTitle>
-            <p className="text-xs text-slate-500">Accountant sign-off on field expenses.</p>
+            <div className="flex flex-row items-center justify-between gap-2">
+              <CardTitle className="text-xl font-bold">Expense Verification Queue</CardTitle>
+              <Button variant="outline" onClick={exportVerifiedExpenses} className="rounded-none border-2 font-bold">
+                <Download className="h-4 w-4 mr-1" />Export Verified (CSV)
+              </Button>
+            </div>
+            <p className="text-xs text-slate-500">Accountant sign-off on field expenses. Tally-ready CSV export.</p>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
