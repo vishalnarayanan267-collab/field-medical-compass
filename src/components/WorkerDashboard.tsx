@@ -58,12 +58,13 @@ export function WorkerDashboard() {
     const { data } = await supabase.from("h_master").select("*").order("h_name");
     setHospitals(data ?? []);
   }
+  // CRITICAL: contacts are always fetched strictly by the selected hospital id.
   async function loadContacts(hid: string) {
     if (!hid) { setContacts([]); return; }
-    const { data } = await supabase.from("h_contacts")
-      .select("id,contact_name,posting_designation")
+    const { data } = await db.from("h_contacts")
+      .select("id,salutation,contact_name,posting_designation")
       .eq("h_id", hid).order("contact_name");
-    setContacts(data ?? []);
+    setContacts((data as Contact[]) ?? []);
   }
   async function loadTasks() {
     const { data } = await supabase
