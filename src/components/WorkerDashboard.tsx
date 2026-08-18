@@ -159,7 +159,8 @@ export function WorkerDashboard() {
         <TabsTrigger value="leaves" className="rounded-none font-bold text-xs sm:text-sm">Leaves</TabsTrigger>
       </TabsList>
 
-      <TabsContent value="log" className="mt-3">
+      <TabsContent value="log" className="mt-3 space-y-3">
+        <div className="px-3 sm:px-0"><WeeklyPlanPanel uid={uid} /></div>
         <Card className="border-2 border-slate-900/10 shadow-none rounded-none sm:rounded-lg">
           <CardHeader className="border-b-2 border-slate-900/10">
             <CardTitle className="text-2xl font-bold tracking-tight">Log New Field Visit</CardTitle>
@@ -202,7 +203,7 @@ export function WorkerDashboard() {
                   <SelectTrigger className="border-2"><SelectValue placeholder={hospitalId ? "Select contact" : "Pick hospital first"} /></SelectTrigger>
                   <SelectContent>
                     {contacts.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.contact_name} — {c.posting_designation}</SelectItem>
+                      <SelectItem key={c.id} value={c.id}>{formatContact(c)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -227,6 +228,13 @@ export function WorkerDashboard() {
               <Label className="font-semibold">Outcome Notes</Label>
               <Textarea rows={4} className="border-2" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What happened during the visit…" />
             </div>
+
+            <div className="space-y-2">
+              <Label className="font-semibold">Product Notes / Feedback</Label>
+              <Textarea rows={3} className="border-2" value={productNotes} onChange={(e) => setProductNotes(e.target.value)}
+                placeholder="Surgical/clinical product inquiries, samples requested, feedback discussed…" />
+            </div>
+
 
             <div className="border-t-2 border-slate-900/10 pt-4 space-y-3">
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">Expense</h3>
