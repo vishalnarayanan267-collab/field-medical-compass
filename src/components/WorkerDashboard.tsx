@@ -24,7 +24,7 @@ import { captureCoords, logStaffLocation } from "@/lib/geolocation";
 import { downloadIcs } from "@/lib/ics";
 
 type Hospital = { id: string; h_name: string; branch_area: string; city: string };
-type Contact = { id: string; contact_name: string; posting_designation: string };
+type Contact = { id: string; salutation: string | null; contact_name: string; posting_designation: string };
 type Task = {
   id: string;
   scheduled_date: string;
@@ -48,6 +48,7 @@ export function WorkerDashboard() {
   const [amount, setAmount] = useState("0");
   const [category, setCategory] = useState<typeof CATEGORIES[number] | "">("");
   const [customReason, setCustomReason] = useState("");
+  const [productNotes, setProductNotes] = useState("");
   const [visitDate, setVisitDate] = useState<Date>(new Date());
   const [submitting, setSubmitting] = useState(false);
 
