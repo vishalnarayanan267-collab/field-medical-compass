@@ -98,12 +98,13 @@ export function WorkerDashboard() {
 
     setSubmitting(true);
     const coords = await captureCoords();
-    const { data: inserted, error } = await supabase.from("daily_visit_logs").insert({
+    const { data: inserted, error } = await db.from("daily_visit_logs").insert({
       staff_id: u.user.id,
       h_id: hospitalId,
       contact_met_id: contactId || null,
       purpose,
       outcome_notes: notes,
+      product_notes: productNotes.trim() || null,
       visit_date: format(visitDate, "yyyy-MM-dd"),
       expense_amount: Number(amount) || 0,
       expense_category: Number(amount) > 0 ? category : null,
@@ -117,7 +118,7 @@ export function WorkerDashboard() {
       await logStaffLocation({ staffId: u.user.id, coords, source: "visit_log", relatedId: inserted?.id });
     }
     toast.success("Visit logged");
-    setContactId(""); setPurpose(""); setNotes("");
+    setContactId(""); setPurpose(""); setNotes(""); setProductNotes("");
     setAmount("0"); setCategory(""); setCustomReason("");
   }
 
