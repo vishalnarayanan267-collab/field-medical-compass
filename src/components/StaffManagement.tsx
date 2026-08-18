@@ -45,7 +45,7 @@ export function StaffManagement() {
     ]);
     if (s.error) toast.error(s.error.message);
     setStaff((s.data as Staff[]) ?? []);
-    setPlans((p.data as Plan[]) ?? []);
+    setPlans((p.data as unknown as Plan[]) ?? []);
   }
   useEffect(() => { load(); }, []);
 
