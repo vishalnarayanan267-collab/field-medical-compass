@@ -18,6 +18,8 @@ import { LeaveApprovals } from "./LeaveApprovals";
 import { AdminLocations } from "./AdminLocations";
 import { downloadIcs } from "@/lib/ics";
 import { StaffManagement } from "./StaffManagement";
+import { FollowUpsFeed } from "./FollowUpsFeed";
+import { DemoKitsPanel } from "./DemoKitsPanel";
 
 type Row = {
   id: string;
@@ -175,8 +177,10 @@ export function AdminDashboard() {
 
   return (
     <Tabs defaultValue="reports" className="w-full">
-      <TabsList className="grid grid-cols-3 sm:grid-cols-6 mx-3 sm:mx-0 rounded-none border-2 border-slate-900/10 bg-slate-100 h-auto">
+      <TabsList className="grid grid-cols-4 sm:grid-cols-8 mx-3 sm:mx-0 rounded-none border-2 border-slate-900/10 bg-slate-100 h-auto">
         <TabsTrigger value="reports" className="rounded-none font-bold text-xs sm:text-sm">Reports</TabsTrigger>
+        <TabsTrigger value="followups" className="rounded-none font-bold text-xs sm:text-sm">Follow-ups</TabsTrigger>
+        <TabsTrigger value="kits" className="rounded-none font-bold text-xs sm:text-sm">Kits</TabsTrigger>
         <TabsTrigger value="dispatch" className="rounded-none font-bold text-xs sm:text-sm">Dispatch</TabsTrigger>
         <TabsTrigger value="locations" className="rounded-none font-bold text-xs sm:text-sm">Live Map</TabsTrigger>
         <TabsTrigger value="directory" className="rounded-none font-bold text-xs sm:text-sm">Directory</TabsTrigger>
@@ -184,7 +188,16 @@ export function AdminDashboard() {
         <TabsTrigger value="staff" className="rounded-none font-bold text-xs sm:text-sm">Staff</TabsTrigger>
       </TabsList>
 
+      <TabsContent value="followups" className="mt-3 px-3 sm:px-0">
+        <FollowUpsFeed admin />
+      </TabsContent>
+
+      <TabsContent value="kits" className="mt-3">
+        <DemoKitsPanel admin />
+      </TabsContent>
+
       <TabsContent value="reports" className="mt-3 space-y-4 px-3 sm:px-0">
+        <FollowUpsFeed admin />
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {cards.map((c) => (
             <Card key={c.label} className="border-2 border-slate-900/10 rounded-none shadow-none">

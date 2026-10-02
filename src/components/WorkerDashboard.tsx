@@ -22,6 +22,8 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { captureCoords, logStaffLocation } from "@/lib/geolocation";
 import { downloadIcs } from "@/lib/ics";
+import { FollowUpsFeed, ACTION_TYPES } from "./FollowUpsFeed";
+import { DemoKitsPanel } from "./DemoKitsPanel";
 
 type Hospital = { id: string; h_name: string; branch_area: string; city: string };
 type Contact = { id: string; salutation: string | null; contact_name: string; posting_designation: string };
@@ -51,6 +53,10 @@ export function WorkerDashboard() {
   const [productNotes, setProductNotes] = useState("");
   const [visitDate, setVisitDate] = useState<Date>(new Date());
   const [submitting, setSubmitting] = useState(false);
+  const [actionType, setActionType] = useState<string>("");
+  const [actionDue, setActionDue] = useState(format(new Date(Date.now() + 3 * 864e5), "yyyy-MM-dd"));
+  const [actionNotes, setActionNotes] = useState("");
+  const [fuKey, setFuKey] = useState(0);
 
   const [tasks, setTasks] = useState<Task[]>([]);
 
@@ -91,6 +97,7 @@ export function WorkerDashboard() {
 
   async function submit() {
     if (!hospitalId || !purpose || !notes.trim()) return toast.error("Hospital, purpose & notes required");
+    if (actionType && !actionDue) return toast.error("Pick a due date for the next action");
     if (Number(amount) > 0 && !category) return toast.error("Pick an expense category");
     if (category === "Other" && !customReason.trim()) return toast.error("Describe the 'Other' expense");
     const { data: u } = await supabase.auth.getUser();
@@ -112,14 +119,23 @@ export function WorkerDashboard() {
       latitude: coords?.latitude ?? null,
       longitude: coords?.longitude ?? null,
     }).select("id").single();
+    if (error) { setSubmitting(false); return toast.error(error.message); }
+    if (actionType) {
+      const { error: fe } = await db.from("follow_ups").insert({
+        staff_id: u.user.id, h_id: hospitalId, contact_id: contactId || null,
+        visit_log_id: inserted?.id ?? null, action_type: actionType, due_date: actionDue,
+        notes: actionNotes.trim() || null,
+      });
+      if (fe) toast.error(`Visit saved, but follow-up failed: ${fe.message}`);
+    }
     setSubmitting(false);
-    if (error) return toast.error(error.message);
     if (coords) {
       await logStaffLocation({ staffId: u.user.id, coords, source: "visit_log", relatedId: inserted?.id });
     }
-    toast.success("Visit logged");
+    toast.success(actionType ? "Visit logged + follow-up scheduled" : "Visit logged");
     setContactId(""); setPurpose(""); setNotes(""); setProductNotes("");
     setAmount("0"); setCategory(""); setCustomReason("");
+    setActionType(""); setActionNotes(""); setFuKey((k) => k + 1);
   }
 
   async function markCompleted(t: Task) {
@@ -152,14 +168,20 @@ export function WorkerDashboard() {
 
   return (
     <Tabs defaultValue="log" className="w-full">
-      <TabsList className="grid grid-cols-4 mx-3 sm:mx-0 rounded-none border-2 border-slate-900/10 bg-slate-100">
+      <TabsList className="grid grid-cols-5 mx-3 sm:mx-0 rounded-none border-2 border-slate-900/10 bg-slate-100 h-auto">
         <TabsTrigger value="log" className="rounded-none font-bold text-xs sm:text-sm">Log Visit</TabsTrigger>
-        <TabsTrigger value="tasks" className="rounded-none font-bold text-xs sm:text-sm">My Tasks</TabsTrigger>
+        <TabsTrigger value="tasks" className="rounded-none font-bold text-xs sm:text-sm">Tasks</TabsTrigger>
+        <TabsTrigger value="kits" className="rounded-none font-bold text-xs sm:text-sm">Kits</TabsTrigger>
         <TabsTrigger value="directory" className="rounded-none font-bold text-xs sm:text-sm">Directory</TabsTrigger>
         <TabsTrigger value="leaves" className="rounded-none font-bold text-xs sm:text-sm">Leaves</TabsTrigger>
       </TabsList>
 
+      <TabsContent value="kits" className="mt-3">
+        <DemoKitsPanel />
+      </TabsContent>
+
       <TabsContent value="log" className="mt-3 space-y-3">
+        <div className="px-3 sm:px-0"><FollowUpsFeed refreshKey={fuKey} /></div>
         <div className="px-3 sm:px-0"><WeeklyPlanPanel uid={uid} /></div>
         <Card className="border-2 border-slate-900/10 shadow-none rounded-none sm:rounded-lg">
           <CardHeader className="border-b-2 border-slate-900/10">
@@ -235,6 +257,25 @@ export function WorkerDashboard() {
                 placeholder="Surgical/clinical product inquiries, samples requested, feedback discussed…" />
             </div>
 
+            <div className="border-t-2 border-slate-900/10 pt-4 space-y-3">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">Next Action Trigger</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label className="text-xs">Action Type</Label>
+                  <Select value={actionType} onValueChange={setActionType}>
+                    <SelectTrigger className="border-2 h-11"><SelectValue placeholder="None" /></SelectTrigger>
+                    <SelectContent>{ACTION_TYPES.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Due Date</Label>
+                  <Input type="date" className="border-2 h-11" value={actionDue} onChange={(e) => setActionDue(e.target.value)} disabled={!actionType} />
+                </div>
+              </div>
+              {actionType && (
+                <Input className="border-2" value={actionNotes} onChange={(e) => setActionNotes(e.target.value)} placeholder="What exactly needs to happen? (optional)" />
+              )}
+            </div>
 
             <div className="border-t-2 border-slate-900/10 pt-4 space-y-3">
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">Expense</h3>
