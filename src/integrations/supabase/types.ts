@@ -89,6 +89,9 @@ export type Database = {
           method: string | null
           reference_note: string | null
           updated_at: string
+          verified: boolean
+          verified_at: string | null
+          verified_by: string | null
         }
         Insert: {
           amount: number
@@ -100,6 +103,9 @@ export type Database = {
           method?: string | null
           reference_note?: string | null
           updated_at?: string
+          verified?: boolean
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Update: {
           amount?: number
@@ -111,6 +117,9 @@ export type Database = {
           method?: string | null
           reference_note?: string | null
           updated_at?: string
+          verified?: boolean
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Relationships: [
           {
@@ -125,6 +134,13 @@ export type Database = {
             columns: ["invoice_id"]
             isOneToOne: false
             referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collections_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -148,6 +164,7 @@ export type Database = {
           lodge_expense: number
           longitude: number | null
           outcome_notes: string
+          product_notes: string | null
           purpose: Database["public"]["Enums"]["visit_purpose"]
           staff_id: string
           travel_expense: number
@@ -171,6 +188,7 @@ export type Database = {
           lodge_expense?: number
           longitude?: number | null
           outcome_notes: string
+          product_notes?: string | null
           purpose: Database["public"]["Enums"]["visit_purpose"]
           staff_id: string
           travel_expense?: number
@@ -194,6 +212,7 @@ export type Database = {
           lodge_expense?: number
           longitude?: number | null
           outcome_notes?: string
+          product_notes?: string | null
           purpose?: Database["public"]["Enums"]["visit_purpose"]
           staff_id?: string
           travel_expense?: number
@@ -230,6 +249,160 @@ export type Database = {
           },
         ]
       }
+      demo_kits: {
+        Row: {
+          checked_out_date: string
+          contact_id: string | null
+          created_at: string
+          due_date: string
+          h_id: string
+          id: string
+          kit_name: string
+          notes: string | null
+          returned_at: string | null
+          serial_number: string | null
+          staff_id: string
+          status: string
+          updated_at: string
+          visit_log_id: string | null
+        }
+        Insert: {
+          checked_out_date?: string
+          contact_id?: string | null
+          created_at?: string
+          due_date: string
+          h_id: string
+          id?: string
+          kit_name: string
+          notes?: string | null
+          returned_at?: string | null
+          serial_number?: string | null
+          staff_id: string
+          status?: string
+          updated_at?: string
+          visit_log_id?: string | null
+        }
+        Update: {
+          checked_out_date?: string
+          contact_id?: string | null
+          created_at?: string
+          due_date?: string
+          h_id?: string
+          id?: string
+          kit_name?: string
+          notes?: string | null
+          returned_at?: string | null
+          serial_number?: string | null
+          staff_id?: string
+          status?: string
+          updated_at?: string
+          visit_log_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "demo_kits_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "h_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demo_kits_h_id_fkey"
+            columns: ["h_id"]
+            isOneToOne: false
+            referencedRelation: "h_master"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demo_kits_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "demo_kits_visit_log_id_fkey"
+            columns: ["visit_log_id"]
+            isOneToOne: false
+            referencedRelation: "daily_visit_logs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      follow_ups: {
+        Row: {
+          action_type: string
+          completed_at: string | null
+          contact_id: string | null
+          created_at: string
+          due_date: string
+          h_id: string
+          id: string
+          notes: string | null
+          staff_id: string
+          status: string
+          updated_at: string
+          visit_log_id: string | null
+        }
+        Insert: {
+          action_type: string
+          completed_at?: string | null
+          contact_id?: string | null
+          created_at?: string
+          due_date: string
+          h_id: string
+          id?: string
+          notes?: string | null
+          staff_id: string
+          status?: string
+          updated_at?: string
+          visit_log_id?: string | null
+        }
+        Update: {
+          action_type?: string
+          completed_at?: string | null
+          contact_id?: string | null
+          created_at?: string
+          due_date?: string
+          h_id?: string
+          id?: string
+          notes?: string | null
+          staff_id?: string
+          status?: string
+          updated_at?: string
+          visit_log_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follow_ups_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "h_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follow_ups_h_id_fkey"
+            columns: ["h_id"]
+            isOneToOne: false
+            referencedRelation: "h_master"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follow_ups_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follow_ups_visit_log_id_fkey"
+            columns: ["visit_log_id"]
+            isOneToOne: false
+            referencedRelation: "daily_visit_logs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       h_contacts: {
         Row: {
           contact_name: string
@@ -238,6 +411,7 @@ export type Database = {
           id: string
           phone_number: string | null
           posting_designation: string
+          salutation: string
         }
         Insert: {
           contact_name: string
@@ -246,6 +420,7 @@ export type Database = {
           id?: string
           phone_number?: string | null
           posting_designation: string
+          salutation?: string
         }
         Update: {
           contact_name?: string
@@ -254,6 +429,7 @@ export type Database = {
           id?: string
           phone_number?: string | null
           posting_designation?: string
+          salutation?: string
         }
         Relationships: [
           {
@@ -272,6 +448,8 @@ export type Database = {
           created_at: string
           h_name: string
           id: string
+          product_category: string | null
+          purchase_status: string
         }
         Insert: {
           branch_area: string
@@ -279,6 +457,8 @@ export type Database = {
           created_at?: string
           h_name: string
           id?: string
+          product_category?: string | null
+          purchase_status?: string
         }
         Update: {
           branch_area?: string
@@ -286,6 +466,8 @@ export type Database = {
           created_at?: string
           h_name?: string
           id?: string
+          product_category?: string | null
+          purchase_status?: string
         }
         Relationships: []
       }
@@ -470,6 +652,54 @@ export type Database = {
           staff_name?: string
         }
         Relationships: []
+      }
+      weekly_plans: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          goal_notes: string
+          id: string
+          route_plan: string | null
+          updated_at: string
+          week_start: string
+          worker_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          goal_notes: string
+          id?: string
+          route_plan?: string | null
+          updated_at?: string
+          week_start: string
+          worker_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          goal_notes?: string
+          id?: string
+          route_plan?: string | null
+          updated_at?: string
+          week_start?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_plans_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "weekly_plans_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
