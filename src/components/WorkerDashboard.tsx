@@ -275,7 +275,10 @@ export function WorkerDashboard({ section, onSectionChange }: { section: WorkerS
               </AccordionItem>
             </Accordion>
 
-            <div className="border-t-2 border-slate-900/10 pt-4 space-y-3">
+            <Accordion type="single" collapsible className="border-t border-border">
+              <AccordionItem value="next" className="border-0">
+                <AccordionTrigger className="min-h-12 font-semibold">Add a follow-up (Optional)</AccordionTrigger>
+                <AccordionContent className="space-y-3 pb-3">
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">Next Action Trigger</h3>
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -293,9 +296,14 @@ export function WorkerDashboard({ section, onSectionChange }: { section: WorkerS
               {actionType && (
                 <Input className="border-2" value={actionNotes} onChange={(e) => setActionNotes(e.target.value)} placeholder="What exactly needs to happen? (optional)" />
               )}
-            </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
 
-            <div className="border-t-2 border-slate-900/10 pt-4 space-y-3">
+            <Accordion type="single" collapsible className="border-t border-border">
+              <AccordionItem value="expense" className="border-0">
+                <AccordionTrigger className="min-h-12 font-semibold">Add an expense (Optional)</AccordionTrigger>
+                <AccordionContent className="space-y-3 pb-3">
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">Expense</h3>
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -318,7 +326,9 @@ export function WorkerDashboard({ section, onSectionChange }: { section: WorkerS
                   <Input className="border-2" value={customReason} onChange={(e) => setCustomReason(e.target.value)} placeholder="e.g. Toll, parking, courier…" />
                 </div>
               )}
-            </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
 
             <Button onClick={submit} disabled={submitting} className="w-full h-12 text-base font-bold bg-slate-900 hover:bg-slate-800 rounded-none">
               {submitting ? "Submitting…" : "Submit Visit Log"}

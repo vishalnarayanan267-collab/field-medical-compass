@@ -5,7 +5,7 @@ import { WorkerDashboard } from "@/components/WorkerDashboard";
 import { AdminDashboard } from "@/components/AdminDashboard";
 import { BillingDashboard } from "@/components/BillingDashboard";
 import { supabase } from "@/integrations/supabase/client";
-import { Briefcase, Loader2, LogOut, MapPin, ShieldCheck, User, Menu, LayoutDashboard, ClipboardPlus, ListTodo, Package, Contact, CalendarDays, FileBarChart, Map, Users, Receipt, CreditCard, CheckCheck } from "lucide-react";
+import { Briefcase, Loader2, LogOut, ShieldCheck, User, Menu, LayoutDashboard, ClipboardPlus, ListTodo, Package, Contact, CalendarDays, FileBarChart, Map, Users, Receipt, CreditCard, CheckCheck } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { WorkerSection } from "@/components/WorkerDashboard";
 import { Button } from "@/components/ui/button";
@@ -83,7 +83,7 @@ function Index() {
     );
   }
 
-  const isBilling = view === "billing";
+  const isBilling = view === "billing" && role !== "worker" && role !== "field_rep";
   const isAdmin = role === "admin";
   const fieldMenu = [
     { id: "kits", label: "Sample Kits", icon: Package }, { id: "directory", label: "Hospital Directory", icon: Contact }, { id: "leaves", label: "Time Off", icon: CalendarDays },
@@ -119,7 +119,7 @@ function Index() {
                 {!isBilling && !isAdmin && <div className="my-3 border-t border-border" />}
                 {menuItems.map((item) => <Button key={item.id} variant="ghost" onClick={() => { if (isBilling) setBillingSection(item.id); else if (isAdmin) setAdminSection(item.id); else setSection(item.id as WorkerSection); setMenuOpen(false); }} className="h-12 w-full justify-start gap-3 text-base"><item.icon className="h-5 w-5" />{item.label}</Button>)}
                 <div className="my-3 border-t border-border" />
-                <Button variant="ghost" onClick={() => { toggleView(); setMenuOpen(false); }} className="h-12 w-full justify-start gap-3 text-base"><Briefcase className="h-5 w-5" />{isBilling ? "Switch to Field" : "Switch to Billing & Accounts Panel"}</Button>
+                {(isAdmin || role === "accountant") && <Button variant="ghost" onClick={() => { toggleView(); setMenuOpen(false); }} className="h-12 w-full justify-start gap-3 text-base"><Briefcase className="h-5 w-5" />{isBilling ? "Switch to Field" : "Switch to Billing & Accounts Panel"}</Button>}
               </nav>
             </SheetContent>
           </Sheet>
