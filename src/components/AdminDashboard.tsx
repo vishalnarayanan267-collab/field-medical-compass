@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
@@ -46,7 +46,7 @@ type Task = {
   h_master: { h_name: string; branch_area: string; city: string } | null;
 };
 
-export function AdminDashboard() {
+export function AdminDashboard({ section, onSectionChange }: { section: string; onSectionChange: (section: string) => void }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
@@ -176,18 +176,7 @@ export function AdminDashboard() {
   ];
 
   return (
-    <Tabs defaultValue="reports" className="w-full">
-      <TabsList className="grid grid-cols-4 sm:grid-cols-8 mx-3 sm:mx-0 rounded-none border-2 border-slate-900/10 bg-slate-100 h-auto">
-        <TabsTrigger value="reports" className="rounded-none font-bold text-xs sm:text-sm">Reports</TabsTrigger>
-        <TabsTrigger value="followups" className="rounded-none font-bold text-xs sm:text-sm">Follow-ups</TabsTrigger>
-        <TabsTrigger value="kits" className="rounded-none font-bold text-xs sm:text-sm">Kits</TabsTrigger>
-        <TabsTrigger value="dispatch" className="rounded-none font-bold text-xs sm:text-sm">Dispatch</TabsTrigger>
-        <TabsTrigger value="locations" className="rounded-none font-bold text-xs sm:text-sm">Live Map</TabsTrigger>
-        <TabsTrigger value="directory" className="rounded-none font-bold text-xs sm:text-sm">Directory</TabsTrigger>
-        <TabsTrigger value="leaves" className="rounded-none font-bold text-xs sm:text-sm">Leaves</TabsTrigger>
-        <TabsTrigger value="staff" className="rounded-none font-bold text-xs sm:text-sm">Staff</TabsTrigger>
-      </TabsList>
-
+    <Tabs value={section} onValueChange={onSectionChange} className="w-full">
       <TabsContent value="followups" className="mt-3 px-3 sm:px-0">
         <FollowUpsFeed admin />
       </TabsContent>

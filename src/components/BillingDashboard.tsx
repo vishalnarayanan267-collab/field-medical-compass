@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -52,7 +52,7 @@ type Expense = {
 const STATUSES = ["Unpaid", "Partial", "Paid", "Overdue", "Cancelled"];
 const METHODS = ["Cash", "Bank Transfer", "UPI", "Cheque", "Card", "Other"];
 
-export function BillingDashboard() {
+export function BillingDashboard({ section, onSectionChange }: { section: string; onSectionChange: (section: string) => void }) {
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -218,13 +218,7 @@ export function BillingDashboard() {
   ];
 
   return (
-    <Tabs defaultValue="invoices" className="w-full">
-      <TabsList className="grid grid-cols-3 mx-3 sm:mx-0 rounded-none border-2 border-slate-900/10 bg-slate-100">
-        <TabsTrigger value="invoices" className="rounded-none font-bold text-xs sm:text-sm">Invoices</TabsTrigger>
-        <TabsTrigger value="collections" className="rounded-none font-bold text-xs sm:text-sm">Collections</TabsTrigger>
-        <TabsTrigger value="verify" className="rounded-none font-bold text-xs sm:text-sm">Verify Expenses</TabsTrigger>
-      </TabsList>
-
+    <Tabs value={section} onValueChange={onSectionChange} className="w-full">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3 px-3 sm:px-0">
         {cards.map((c) => (
           <Card key={c.label} className="border-2 border-slate-900/10 rounded-none shadow-none">
