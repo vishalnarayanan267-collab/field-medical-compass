@@ -1,4 +1,4 @@
-- [ ] Simplify role-based home and move secondary modules into accessible menus.
-- [ ] Make visit entry quick-tagged, touch-friendly, and progressively disclose optional fields.
-- [ ] Provide a focused payment action and robust submission feedback.
-- [ ] Verify preview and resolve outstanding build errors.
+- [x] Simplify role-based home and move secondary modules into accessible menus.
+- [x] Make visit entry quick-tagged, touch-friendly, and progressively disclose optional fields.
+- [x] Provide a focused payment action and robust submission feedback.
+- [x] Verify preview and resolve outstanding build errors.
