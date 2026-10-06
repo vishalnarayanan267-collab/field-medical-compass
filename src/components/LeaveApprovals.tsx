@@ -33,9 +33,11 @@ export function LeaveApprovals() {
 
   async function load() {
     setLoading(true);
+    // Two FKs point at staff_profiles (staff_id, reviewed_by) — name the
+    // constraint so PostgREST embeds the requesting staff member's profile.
     const { data, error } = await supabase
       .from("staff_leaves")
-      .select("*, staff_profiles(staff_name)")
+      .select("*, staff_profiles!staff_leaves_staff_id_fkey(staff_name)")
       .order("created_at", { ascending: false });
     setLoading(false);
     if (error) return toast.error(error.message);
