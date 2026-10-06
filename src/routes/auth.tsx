@@ -11,6 +11,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
+  head: () => ({
+    meta: [
+      { title: "Sign In — Lifecare Portal" },
+      { name: "description", content: "Sign in to the Lifecare field operations workspace." },
+      { property: "og:title", content: "Sign In — Lifecare Portal" },
+      { property: "og:description", content: "Sign in to the Lifecare field operations workspace." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AuthPage,
 });
 
@@ -62,14 +72,16 @@ function AuthPage() {
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
         />
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           type="button"
           onClick={() => setShowPw((v) => !v)}
           aria-label={showPw ? "Hide password" : "Show password"}
-          className="absolute inset-y-0 right-0 flex items-center justify-center w-10 text-slate-500 hover:text-slate-900"
+          className="absolute inset-y-0 right-0 h-full w-10 text-muted-foreground hover:text-foreground"
         >
           {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-        </button>
+        </Button>
       </div>
     </div>
   );
