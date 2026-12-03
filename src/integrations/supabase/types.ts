@@ -28,6 +28,7 @@ export type Database = {
           task_notes: string
           worker_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_by: string
           completed_at?: string | null
@@ -93,6 +94,7 @@ export type Database = {
           verified_at: string | null
           verified_by: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           collected_by?: string | null
@@ -170,6 +172,7 @@ export type Database = {
           travel_expense: number
           visit_date: string
         }
+        ComputedFields: never
         Insert: {
           contact_met_id?: string | null
           created_at?: string
@@ -266,6 +269,7 @@ export type Database = {
           updated_at: string
           visit_log_id: string | null
         }
+        ComputedFields: never
         Insert: {
           checked_out_date?: string
           contact_id?: string | null
@@ -344,6 +348,7 @@ export type Database = {
           updated_at: string
           visit_log_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           completed_at?: string | null
@@ -413,6 +418,7 @@ export type Database = {
           posting_designation: string
           salutation: string
         }
+        ComputedFields: never
         Insert: {
           contact_name: string
           created_at?: string
@@ -451,6 +457,7 @@ export type Database = {
           product_category: string | null
           purchase_status: string
         }
+        ComputedFields: never
         Insert: {
           branch_area: string
           city: string
@@ -485,6 +492,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -544,6 +552,7 @@ export type Database = {
           status: Database["public"]["Enums"]["leave_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_type: Database["public"]["Enums"]["leave_duration"]
@@ -602,6 +611,7 @@ export type Database = {
           source: string
           staff_id: string
         }
+        ComputedFields: never
         Insert: {
           accuracy?: number | null
           captured_at?: string
@@ -639,6 +649,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           staff_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -664,6 +675,7 @@ export type Database = {
           week_start: string
           worker_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
