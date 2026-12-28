@@ -178,12 +178,14 @@ export function DirectoryTab() {
                     <TableCell>{statusBadge(h.purchase_status)}</TableCell>
                     <TableCell className="text-xs">{h.product_category ?? "—"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
-                      <Button size="icon" variant="ghost" onClick={(e) => { e.stopPropagation(); setEditH(h); }}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button size="icon" variant="ghost" onClick={(e) => { e.stopPropagation(); delHospital(h.id); }}>
-                        <Trash2 className="h-4 w-4 text-red-600" />
-                      </Button>
+                      {canManage && <>
+                        <Button size="icon" variant="ghost" onClick={(e) => { e.stopPropagation(); setEditH(h); }} aria-label="Edit hospital">
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={(e) => { e.stopPropagation(); delHospital(h.id); }} aria-label="Delete hospital">
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                        </Button>
+                      </>}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -225,12 +227,14 @@ export function DirectoryTab() {
                     <TableCell>{c.posting_designation}</TableCell>
                     <TableCell>{c.phone_number ?? "—"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
-                      <Button size="icon" variant="ghost" onClick={() => setEditC(c)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button size="icon" variant="ghost" onClick={() => delContact(c.id)}>
-                        <Trash2 className="h-4 w-4 text-red-600" />
-                      </Button>
+                      {canManage && <>
+                        <Button size="icon" variant="ghost" onClick={() => setEditC(c)} aria-label="Edit contact">
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => delContact(c.id)} aria-label="Delete contact">
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                        </Button>
+                      </>}
                     </TableCell>
                   </TableRow>
                 ))}
