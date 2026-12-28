@@ -16,7 +16,7 @@ export function buildCsv(
     // values remain numeric so legitimate negative numbers are not rewritten.
     if (
       typeof value === "string" &&
-      /^[\u0000-\u0020]*[=+\-@]/.test(text)
+      /^[\s\uFEFF]*[=+\-@]/u.test(text)
     ) {
       text = "'" + text;
     }
