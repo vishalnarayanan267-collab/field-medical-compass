@@ -97,7 +97,8 @@ export function StaffManagement() {
             <TableHeader>
               <TableRow className="bg-slate-900 hover:bg-slate-900">
                 <TableHead className="text-white font-bold">Staff Member</TableHead>
-                <TableHead className="text-white font-bold w-40">Role</TableHead>\n                <TableHead className="text-white font-bold w-36">Account</TableHead>
+                <TableHead className="text-white font-bold w-40">Role</TableHead>
+                <TableHead className="text-white font-bold w-36">Account</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
