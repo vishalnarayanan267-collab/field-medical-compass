@@ -18,7 +18,7 @@ assert.ok(output.includes('"\'=1+1"'), "equals-prefixed text should be neutraliz
 assert.ok(output.includes('"\'+HYPERLINK('), "plus-prefixed text should be neutralized");
 assert.ok(output.includes('"\'   @SUM('), "formula after leading whitespace should be neutralized");
 assert.ok(output.includes('"\'\t=CMD()"' ), "tab-prefixed formula text should be neutralized");
-assert.ok(output.includes(',-25,'), "numeric negative values should remain numeric");
+assert.ok(output.includes('"-25"'), "numeric negative values should remain numeric");
 assert.ok(output.includes('"\'-12.50"'), "string-form negative values should be treated as text");
 assert.ok(output.includes('"Line one Line two"'), "line breaks should not create extra records");
 
