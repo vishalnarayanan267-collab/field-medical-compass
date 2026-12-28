@@ -139,13 +139,6 @@ export function BillingDashboard({ section, onSectionChange }: { section: string
     toast.success("Invoice saved");
     setEditInv(null); load();
   }
-  async function deleteInvoice(id: string) {
-    if (!confirm("Delete invoice and its collections?")) return;
-    const { error } = await supabase.from("invoices").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted"); load();
-  }
-
   async function saveCollection() {
     if (!newCol.invoice_id || !newCol.amount) return toast.error("Invoice + amount required");
     const { data: u } = await supabase.auth.getUser();
@@ -162,13 +155,6 @@ export function BillingDashboard({ section, onSectionChange }: { section: string
     setNewCol({ invoice_id: "", amount: "", method: "Cash", reference_note: "" });
     load();
   }
-  async function deleteCollection(id: string) {
-    if (!confirm("Delete this payment record?")) return;
-    const { error } = await supabase.from("collections").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    toast.success("Deleted"); load();
-  }
-
   async function toggleVerify(id: string, current: boolean) {
     const { data: u } = await supabase.auth.getUser();
     const { error } = await supabase.from("daily_visit_logs").update({
@@ -229,8 +215,8 @@ export function BillingDashboard({ section, onSectionChange }: { section: string
 
   const cards = [
     { label: "Invoices", value: totals.invoiceCount },
-    { label: "Outstanding", value: `₹${totals.outstanding.toFixed(0)}` },
-    { label: "Collected", value: `₹${totals.collected.toFixed(0)}` },
+    { label: "Outstanding (Est.)", value: `₹${totals.outstanding.toFixed(0)}` },
+    { label: "Verified Collections", value: `₹${totals.collected.toFixed(0)}` },
     { label: "Unverified Exp.", value: `₹${totals.pendingExp.toFixed(0)}` },
   ];
 
@@ -246,6 +232,9 @@ export function BillingDashboard({ section, onSectionChange }: { section: string
           </Card>
         ))}
       </div>
+      <p className="px-3 sm:px-0 text-xs text-muted-foreground">
+        Operational estimate only: outstanding is invoice value minus verified FieldReach collections. Reconcile balances against Tally before accounting decisions.
+      </p>
 
       <TabsContent value="invoices" className="mt-3 px-3 sm:px-0">
         <Card className="border-2 border-slate-900/10 rounded-none shadow-none">
@@ -286,8 +275,7 @@ export function BillingDashboard({ section, onSectionChange }: { section: string
                         </Select>
                       </TableCell>
                       <TableCell className="text-right whitespace-nowrap">
-                        <Button size="icon" variant="ghost" onClick={() => setEditInv(i)}><Pencil className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" onClick={() => deleteInvoice(i.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
+                        <Button size="icon" variant="ghost" onClick={() => setEditInv(i)} aria-label="Edit invoice"><Pencil className="h-4 w-4" /></Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -322,12 +310,11 @@ export function BillingDashboard({ section, onSectionChange }: { section: string
                     <TableHead className="text-white font-bold">Method</TableHead>
                     <TableHead className="text-white font-bold text-right">Amount</TableHead>
                     <TableHead className="text-white font-bold text-center">Verify</TableHead>
-                    <TableHead className="text-white font-bold text-right">Actions</TableHead>
-                  </TableRow>
+                                      </TableRow>
                 </TableHeader>
                 <TableBody>
                   {collections.length === 0 ? (
-                    <TableRow><TableCell colSpan={7} className="text-center py-6 text-slate-500">No collections</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={6} className="text-center py-6 text-slate-500">No collections</TableCell></TableRow>
                   ) : collections.map((c) => (
                     <TableRow key={c.id} className="border-b border-slate-900/10">
                       <TableCell>{c.collected_date}</TableCell>
@@ -342,10 +329,7 @@ export function BillingDashboard({ section, onSectionChange }: { section: string
                           {c.verified ? <><Check className="h-4 w-4 mr-1" />Verified</> : <><X className="h-4 w-4 mr-1" />Pending</>}
                         </Button>
                       </TableCell>
-                      <TableCell className="text-right">
-                        <Button size="icon" variant="ghost" onClick={() => deleteCollection(c.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
-                      </TableCell>
-                    </TableRow>
+                                          </TableRow>
                   ))}
                 </TableBody>
               </Table>
