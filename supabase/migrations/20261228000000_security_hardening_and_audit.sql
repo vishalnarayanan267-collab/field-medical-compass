@@ -750,7 +750,7 @@ USING ((SELECT private.is_admin()));
 -- Profiles: user provisioning happens only through the Auth trigger.
 CREATE POLICY staff_profiles_select_staff ON public.staff_profiles
 FOR SELECT TO authenticated
-USING ((SELECT private.current_app_role()) IS NOT NULL);
+USING (id = (SELECT auth.uid()) OR (SELECT private.current_app_role()) IS NOT NULL);
 CREATE POLICY staff_profiles_update_self_or_admin ON public.staff_profiles
 FOR UPDATE TO authenticated
 USING (id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
@@ -792,7 +792,10 @@ WITH CHECK (
 );
 CREATE POLICY assigned_tasks_update_owner_or_admin ON public.assigned_tasks
 FOR UPDATE TO authenticated
-USING (worker_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+USING (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (worker_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+)
 WITH CHECK (
   (SELECT private.current_app_role()) IS NOT NULL
   AND (worker_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
@@ -816,7 +819,10 @@ WITH CHECK (
 );
 CREATE POLICY follow_ups_update_owner_or_admin ON public.follow_ups
 FOR UPDATE TO authenticated
-USING (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+USING (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+)
 WITH CHECK (
   (SELECT private.current_app_role()) IS NOT NULL
   AND (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
@@ -937,7 +943,10 @@ WITH CHECK (
 );
 CREATE POLICY demo_kits_update_custodian_or_admin ON public.demo_kits
 FOR UPDATE TO authenticated
-USING (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+USING (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+)
 WITH CHECK (
   (SELECT private.current_app_role()) IS NOT NULL
   AND (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
