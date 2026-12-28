@@ -33,6 +33,9 @@ jobs:
       - name: Run unit regression checks
         run: bun run test:unit
 
+      - name: Type-check TypeScript
+        run: bun run typecheck
+
       - name: Run ESLint
         run: bun run lint
 
