@@ -29,7 +29,7 @@ function Index() {
   const [ready, setReady] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
   const [name, setName] = useState<string>("");
-  const [isActive, setIsActive] = useState<boolean | null>(null);
+  const [isActive, setIsActive] = useState<boolean | null>(null);\n  const [profileError, setProfileError] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>("field");
   const [section, setSection] = useState<WorkerSection>("home");
   const [adminSection, setAdminSection] = useState("reports");
@@ -81,6 +81,20 @@ function Index() {
     return (
       <div className="min-h-screen flex items-center justify-center text-slate-500">
         <Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading…
+      </div>
+    );
+  }
+
+  if (profileError) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+        <Toaster position="top-center" />
+        <div className="w-full max-w-md border-2 border-red-200 bg-white p-6 space-y-4">
+          <ShieldCheck className="h-8 w-8 text-red-600" />
+          <h1 className="text-xl font-black">Access check unavailable</h1>
+          <p className="text-sm text-slate-600">{profileError}</p>
+          <Button onClick={signOut} className="w-full">Sign out</Button>
+        </div>
       </div>
     );
   }
