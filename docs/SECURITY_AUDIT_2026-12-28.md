@@ -78,11 +78,11 @@ Existing schema has `date` and later-added `visit_date`. UI writes `visit_date`;
 **Remediation:** Profile existing values and define `visit_date` as business date; use `created_at` for actual capture time; avoid destructive backfill.
 
 ### Medium — CSV formula injection
-Current `src/lib/csv.ts` quotes values and escapes double quotes but does not neutralize spreadsheet formula prefixes. Admin export also reimplements CSV escaping separately.
+The original `src/lib/csv.ts` quoted values but did not neutralize spreadsheet formula prefixes; the AdminDashboard export also reimplemented escaping separately.
 
 **Impact:** A crafted contact/hospital/outcome string can be interpreted as a spreadsheet formula when opened in spreadsheet software.
 
-**Remediation:** Centralise export path and prefix dangerous untrusted text values; test `=`, `+`, `-`, `@`, tabs and leading whitespace.
+**Mitigation added on this branch:** exports now use one shared CSV builder which neutralizes formula-leading untrusted text (including whitespace/BOM prefixes), retains normal numeric values, and centralizes AdminDashboard export. A Bun regression script covers commas, quotes, line breaks, formula prefixes and numeric negatives. The script has not yet been executed in this environment; CI was added but is not yet activated from the default branch.
 
 ### Unknown — exposed environment file
 A root `.env` file was committed on the public repository. The reviewed diff for the current change showed a Supabase URL and publishable key only; publishable keys are intended for browser use when RLS is enforced. That does not prove a privileged key leaked. Removal from the current feature branch does not erase prior commits.
@@ -119,8 +119,8 @@ No bucket creation or `storage.objects` policy was found in the reviewed migrati
 
 ## 5. Audit status
 
-**Completed:** repository source/migration review, risk identification, branch-level environment-file hygiene change and architecture documentation.
+**Completed on the feature branch:** repository source/migration review, risk identification, architecture/data/workflow/security/AI design docs, RLS test matrix, ADRs, environment-file hygiene, shared spreadsheet-safe CSV export, CSV regression script, and CI workflow definition.
 
-**Not completed:** live database introspection, migration execution, RLS tests, repository history secret scan, hosting settings inspection, build/lint execution, penetration test, production release.
+**Not completed:** live database introspection, security migration implementation/application, RLS tests, execution of the CSV regression script, activation/execution of CI, repository history secret scan, hosting settings inspection, production build/lint verification, penetration test, backup/restore test, Tally reconciliation, production release.
 
 No claim of production security or production deployment should be made until the remaining checklist is closed.
