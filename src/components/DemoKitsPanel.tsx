@@ -9,7 +9,86 @@ import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/lib/db";
 import { formatContact } from "@/lib/contacts";
 import { toast } from "sonner";
-import { Package, Trash2 } from "lucide-react";
+import { Package } from "lucide-react";
+import { differenceInCalendarDays, format, parseISO } from "date-fns";
+
+export const KIT_STATUSES = ["Checked Out", "Pending Follow-up", "Returned"] as const;
+
+type Kit = {
+  id: string; kit_name: string; serial_number: string | null; checked_out_date: string; due_date: string;
+  status: string; notes: string | null;
+  h_master: { h_name: string; branch_area: string; city: string } | null;
+  contact: { salutation: string | null; contact_name: string; posting_designation: string } | null;
+  staff: { staff_name: string } | null;
+};
+type H = { id: string; h_name: string; branch_area: string; city: string };
+type C = { id: string; salutation: string | null; contact_name: string; posting_designation: string };
+
+export function DemoKitsPanel({ admin = false }: { admin?: boolean }) {
+  const [kits, setKits] = useState<Kit[]>([]);
+  const [filter, setFilter] = useState<string>("open");
+  const [hospitals, setHospitals] = useState<H[]>([]);
+  const [contacts, setContacts] = useState<C[]>([]);
+  const [hId, setHId] = useState(""); const [cId, setCId] = useState("");
+  const [name, setName] = useState(""); const [serial, setSerial] = useState("");
+  const [due, setDue] = useState(format(new Date(Date.now() + 7 * 864e5), "yyyy-MM-dd"));
+  const [notes, setNotes] = useState(""); const [saving, setSaving] = useState(false);
+
+  async function load() {
+    let q = db.from("demo_kits")
+      .select("id,kit_name,serial_number,checked_out_date,due_date,status,notes,h_master(h_name,branch_area,city),contact:h_contacts(salutation,contact_name,posting_designation),staff:staff_profiles!demo_kits_staff_id_fkey(staff_name)")
+      .order("due_date");
+    if (filter === "open") q = q.neq("status", "Returned");
+    else if (filter !== "all") q = q.eq("status", filter);
+    const { data, error } = await q;
+    if (error) return toast.error(error.message);
+    setKits((data as unknown as Kit[]) ?? []);
+  }
+  useEffect(() => { load(); }, [filter]);
+  useEffect(() => {
+    if (admin) return;
+    supabase.from("h_master").select("id,h_name,branch_area,city").order("h_name").then(({ data }) => setHospitals(data ?? []));
+  }, [admin]);
+  useEffect(() => {
+    setCId("");
+    if (!hId) return setContacts([]);
+    db.from("h_contacts").select("id,salutation,contact_name,posting_designation").eq("h_id", hId).order("contact_name")
+      .then(({ data }) => setContacts((data as C[]) ?? []));
+  }, [hId]);
+
+  async function checkout() {
+    if (!name.trim() || !hId || !due) return toast.error("Kit name, hospital & due date required");
+    const { data: u } = await supabase.auth.getUser();
+    if (!u.user) return toast.error("Not signed in");
+    setSaving(true);
+    const { error } = await db.from("demo_kits").insert({
+      kit_name: name.trim(), serial_number: serial.trim() || null, staff_id: u.user.id,
+      h_id: hId, contact_id: cId || null, due_date: due, notes: notes.trim() || null,
+    });
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    toast.success("Kit checked out");
+    setName(""); setSerial(""); setNotes(""); setCId("");
+    load();
+  }
+
+  async function setStatus(k: Kit, status: string) {
+    const { error } = await db.from("demo_kits").update({ status, returned_at: status === "Returned" ? new Date().toISOString() : null }).eq("id", k.id);
+    if (error) return toast.error(error.message);
+    toast.success(`Marked ${status}`); load();
+  }
+ort { useEffect, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
+import { formatContact } from "@/lib/contacts";
+import { toast } from "sonner";
+import { Package } from "lucide-react";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 
 export const KIT_STATUSES = ["Checked Out", "Pending Follow-up", "Returned"] as const;
@@ -143,7 +222,7 @@ export function DemoKitsPanel({ admin = false }: { admin?: boolean }) {
                     <SelectTrigger className="border-2 h-10 flex-1"><SelectValue /></SelectTrigger>
                     <SelectContent>{KIT_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                   </Select>
-                  <Button size="icon" variant="outline" className="h-10 w-10 rounded-none border-2" onClick={() => remove(k)} aria-label="Delete kit"><Trash2 className="h-4 w-4" /></Button>
+
                 </div>
               </div>
             );
