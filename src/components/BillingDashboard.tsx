@@ -9,7 +9,7 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Check, Download, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Download, Pencil, Plus, X } from "lucide-react";
 import { db } from "@/lib/db";
 import { downloadCsv } from "@/lib/csv";
 
@@ -83,9 +83,26 @@ export function BillingDashboard({ section, onSectionChange }: { section: string
   useEffect(() => { load(); }, []);
 
   const totals = useMemo(() => {
-    const outstanding = invoices.filter(i => i.status !== "Paid" && i.status !== "Cancelled").reduce((a, i) => a + Number(i.amount), 0);
-    const collected = collections.reduce((a, c) => a + Number(c.amount), 0);
-    const pendingExp = expenses.filter(e => !e.expense_verified).reduce((a, e) => a + Number(e.expense_amount), 0);
+    const verifiedByInvoice = new Map<string, number>();
+    for (const collection of collections) {
+      if (!collection.verified) continue;
+      verifiedByInvoice.set(
+        collection.invoice_id,
+        (verifiedByInvoice.get(collection.invoice_id) ?? 0) + Number(collection.amount),
+      );
+    }
+    const outstanding = invoices
+      .filter((invoice) => invoice.status !== "Cancelled")
+      .reduce((total, invoice) => {
+        const verified = verifiedByInvoice.get(invoice.id) ?? 0;
+        return total + Math.max(0, Number(invoice.amount) - verified);
+      }, 0);
+    const collected = collections
+      .filter((collection) => collection.verified)
+      .reduce((total, collection) => total + Number(collection.amount), 0);
+    const pendingExp = expenses
+      .filter((expense) => !expense.expense_verified)
+      .reduce((total, expense) => total + Number(expense.expense_amount), 0);
     return { outstanding, collected, pendingExp, invoiceCount: invoices.length };
   }, [invoices, collections, expenses]);
 
