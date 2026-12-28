@@ -156,12 +156,6 @@ export function DemoKitsPanel({ admin = false }: { admin?: boolean }) {
     if (error) return toast.error(error.message);
     toast.success(`Marked ${status}`); load();
   }
-  async function remove(k: Kit) {
-    if (!confirm(`Delete record for "${k.kit_name}"?`)) return;
-    const { error } = await db.from("demo_kits").delete().eq("id", k.id);
-    if (error) return toast.error(error.message);
-    load();
-  }
 
   return (
     <div className="space-y-3 px-3 sm:px-0">
