@@ -28,7 +28,8 @@ function Index() {
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
-  const [name, setName] = useState<string>("");\n  const [isActive, setIsActive] = useState<boolean | null>(null);
+  const [name, setName] = useState<string>("");
+  const [isActive, setIsActive] = useState<boolean | null>(null);
   const [view, setView] = useState<ViewMode>("field");
   const [section, setSection] = useState<WorkerSection>("home");
   const [adminSection, setAdminSection] = useState("reports");
@@ -51,7 +52,8 @@ function Index() {
       if (cancelled) return;
       const r = (profile?.role as Role) ?? "worker";
       setRole(r);
-      setName(profile?.staff_name ?? data.user.email ?? "");\n      setIsActive(profile?.is_active ?? false);
+      setName(profile?.staff_name ?? data.user.email ?? "");
+      setIsActive(profile?.is_active ?? false);
       const saved = localStorage.getItem(VIEW_KEY) as ViewMode | null;
       setView(saved ?? (r === "accountant" ? "billing" : "field"));
       setReady(true);
