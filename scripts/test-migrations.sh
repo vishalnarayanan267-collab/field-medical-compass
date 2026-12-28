@@ -112,7 +112,7 @@ ON CONFLICT (id) DO NOTHING;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000102', false);
-DO $
+DO $$
 DECLARE
   v_count integer;
 BEGIN
@@ -121,7 +121,7 @@ BEGIN
     RAISE EXCEPTION 'Inactive staff can read hospital records';
   END IF;
 END
-$;
+$$;
 RESET ROLE;
 
 -- Create two active workers and one admin for ownership and role-escalation tests.
@@ -151,7 +151,7 @@ ON CONFLICT (id) DO NOTHING;
 -- Worker A can see shared hospital directory, but not Worker B's visit.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000103', false);
-DO $
+DO $$
 DECLARE
   v_count integer;
 BEGIN
@@ -160,13 +160,13 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.daily_visit_logs WHERE id = '00000000-0000-0000-0000-000000000202';
   IF v_count <> 0 THEN RAISE EXCEPTION 'Worker can read another worker visit'; END IF;
 END
-$;
+$$;
 RESET ROLE;
 
 -- A worker cannot elevate their own role or activate their own account.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000103', false);
-DO $
+DO $$
 BEGIN
   BEGIN
     UPDATE public.staff_profiles SET role = 'admin'::public.app_role
@@ -183,7 +183,7 @@ BEGIN
     IF SQLERRM = 'Worker self-deactivation unexpectedly succeeded' THEN RAISE; END IF;
   END;
 END
-$;
+$$;
 RESET ROLE;
 
 SQL
