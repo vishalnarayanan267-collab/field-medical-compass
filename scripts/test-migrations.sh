@@ -104,6 +104,7 @@ $$;
 SQL
 
 
+psql -v ON_ERROR_STOP=1 <<'SQL'
 -- Verify the RLS boundary for an inactive newly provisioned user.
 INSERT INTO auth.users (id, email, raw_user_meta_data)
 VALUES ('00000000-0000-0000-0000-000000000102', 'inactive@example.invalid', '{"staff_name":"Inactive User"}')
@@ -184,5 +185,7 @@ BEGIN
 END
 $;
 RESET ROLE;
+
+SQL
 
 echo "Database migration smoke checks passed."
