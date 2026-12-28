@@ -28,7 +28,7 @@ function Index() {
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
-  const [name, setName] = useState<string>("");
+  const [name, setName] = useState<string>("");\n  const [isActive, setIsActive] = useState<boolean | null>(null);
   const [view, setView] = useState<ViewMode>("field");
   const [section, setSection] = useState<WorkerSection>("home");
   const [adminSection, setAdminSection] = useState("reports");
@@ -45,13 +45,13 @@ function Index() {
       }
       const { data: profile } = await supabase
         .from("staff_profiles")
-        .select("role,staff_name")
+        .select("role,staff_name,is_active")
         .eq("id", data.user.id)
         .maybeSingle();
       if (cancelled) return;
       const r = (profile?.role as Role) ?? "worker";
       setRole(r);
-      setName(profile?.staff_name ?? data.user.email ?? "");
+      setName(profile?.staff_name ?? data.user.email ?? "");\n      setIsActive(profile?.is_active ?? false);
       const saved = localStorage.getItem(VIEW_KEY) as ViewMode | null;
       setView(saved ?? (r === "accountant" ? "billing" : "field"));
       setReady(true);
@@ -94,6 +94,21 @@ function Index() {
   const billingMenu = [
     { id: "invoices", label: "Invoices", icon: Receipt }, { id: "collections", label: "Collections", icon: CreditCard }, { id: "verify", label: "Verify Expenses", icon: CheckCheck },
   ] as const;
+  if (isActive === false) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+        <Toaster position="top-center" />
+        <div className="w-full max-w-md border-2 border-slate-900/15 bg-white p-6 space-y-4">
+          <ShieldCheck className="h-8 w-8 text-slate-700" />
+          <h1 className="text-xl font-black">Account awaiting activation</h1>
+          <p className="text-sm text-slate-600">Your account was created successfully, but a LifeCare administrator must activate it before you can access field or business records.</p>
+          <p className="text-sm font-semibold">{name}</p>
+          <Button onClick={signOut} className="w-full">Sign out</Button>
+        </div>
+      </div>
+    );
+  }
+
   const menuItems = isBilling ? billingMenu : isAdmin ? adminMenu : fieldMenu;
 
   return (
