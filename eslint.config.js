@@ -37,4 +37,7 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
+  // The existing repository has a large formatting backlog. Keep lint focused on
+  // correctness rules until formatting can be handled as a separate, reviewable change.
+  { rules: { "prettier/prettier": "off" } },
 );

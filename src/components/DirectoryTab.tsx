@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { db } from "@/lib/db";
+import { supabase } from "@/integrations/supabase/client";
 import { AddHospitalDialog } from "./AddHospitalDialog";
 import { AddContactDialog } from "./AddContactDialog";
 import { Pencil, Trash2 } from "lucide-react";
@@ -27,6 +28,7 @@ const ALL = "__all__";
 export function DirectoryTab() {
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [canManage, setCanManage] = useState(false);
   const [selHospital, setSelHospital] = useState<string>("");
 
   const [statusFilter, setStatusFilter] = useState<string>(ALL);
@@ -49,6 +51,17 @@ export function DirectoryTab() {
   }
 
   useEffect(() => { loadHospitals(); }, []);
+  useEffect(() => {
+    let active = true;
+    async function loadPermissions() {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return;
+      const { data: profile } = await supabase.from("staff_profiles").select("role").eq("id", auth.user.id).maybeSingle();
+      if (active) setCanManage(profile?.role === "admin");
+    }
+    void loadPermissions();
+    return () => { active = false; };
+  }, []);
   useEffect(() => { loadContacts(selHospital); }, [selHospital]);
 
   const visibleHospitals = useMemo(() => {
@@ -165,12 +178,14 @@ export function DirectoryTab() {
                     <TableCell>{statusBadge(h.purchase_status)}</TableCell>
                     <TableCell className="text-xs">{h.product_category ?? "—"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
-                      <Button size="icon" variant="ghost" onClick={(e) => { e.stopPropagation(); setEditH(h); }}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button size="icon" variant="ghost" onClick={(e) => { e.stopPropagation(); delHospital(h.id); }}>
-                        <Trash2 className="h-4 w-4 text-red-600" />
-                      </Button>
+                      {canManage && <>
+                        <Button size="icon" variant="ghost" onClick={(e) => { e.stopPropagation(); setEditH(h); }} aria-label="Edit hospital">
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={(e) => { e.stopPropagation(); delHospital(h.id); }} aria-label="Delete hospital">
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                        </Button>
+                      </>}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -212,12 +227,14 @@ export function DirectoryTab() {
                     <TableCell>{c.posting_designation}</TableCell>
                     <TableCell>{c.phone_number ?? "—"}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
-                      <Button size="icon" variant="ghost" onClick={() => setEditC(c)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button size="icon" variant="ghost" onClick={() => delContact(c.id)}>
-                        <Trash2 className="h-4 w-4 text-red-600" />
-                      </Button>
+                      {canManage && <>
+                        <Button size="icon" variant="ghost" onClick={() => setEditC(c)} aria-label="Edit contact">
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => delContact(c.id)} aria-label="Delete contact">
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                        </Button>
+                      </>}
                     </TableCell>
                   </TableRow>
                 ))}

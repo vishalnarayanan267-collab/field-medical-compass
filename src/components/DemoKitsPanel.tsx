@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/lib/db";
 import { formatContact } from "@/lib/contacts";
 import { toast } from "sonner";
-import { Package, Trash2 } from "lucide-react";
+import { Package } from "lucide-react";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 
 export const KIT_STATUSES = ["Checked Out", "Pending Follow-up", "Returned"] as const;
@@ -77,13 +77,6 @@ export function DemoKitsPanel({ admin = false }: { admin?: boolean }) {
     if (error) return toast.error(error.message);
     toast.success(`Marked ${status}`); load();
   }
-  async function remove(k: Kit) {
-    if (!confirm(`Delete record for "${k.kit_name}"?`)) return;
-    const { error } = await db.from("demo_kits").delete().eq("id", k.id);
-    if (error) return toast.error(error.message);
-    load();
-  }
-
   return (
     <div className="space-y-3 px-3 sm:px-0">
       {!admin && (
@@ -143,7 +136,6 @@ export function DemoKitsPanel({ admin = false }: { admin?: boolean }) {
                     <SelectTrigger className="border-2 h-10 flex-1"><SelectValue /></SelectTrigger>
                     <SelectContent>{KIT_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                   </Select>
-                  <Button size="icon" variant="outline" className="h-10 w-10 rounded-none border-2" onClick={() => remove(k)} aria-label="Delete kit"><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
             );

@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { toast } from "sonner";
 import { format, startOfWeek } from "date-fns";
 
-type Staff = { id: string; staff_name: string; role: string };
+type Staff = { id: string; staff_name: string; role: string; is_active: boolean };
 type Plan = {
   id: string; worker_id: string; week_start: string;
   goal_notes: string; route_plan: string | null;
@@ -38,7 +38,7 @@ export function StaffManagement() {
 
   async function load() {
     const [s, p] = await Promise.all([
-      db.from("staff_profiles").select("id,staff_name,role").order("staff_name"),
+      db.from("staff_profiles").select("id,staff_name,role,is_active").order("staff_name"),
       db.from("weekly_plans")
         .select("id,worker_id,week_start,goal_notes,route_plan,worker:staff_profiles!weekly_plans_worker_id_fkey(staff_name)")
         .order("week_start", { ascending: false }),
@@ -48,6 +48,15 @@ export function StaffManagement() {
     setPlans((p.data as unknown as Plan[]) ?? []);
   }
   useEffect(() => { load(); }, []);
+
+  async function setActive(id: string, is_active: boolean) {
+    setSavingId(id);
+    const { error } = await db.from("staff_profiles").update({ is_active }).eq("id", id);
+    setSavingId(null);
+    if (error) return toast.error(error.message);
+    toast.success(is_active ? "Staff account activated" : "Staff account deactivated");
+    load();
+  }
 
   async function changeRole(id: string, role: string) {
     setSavingId(id);
@@ -81,19 +90,20 @@ export function StaffManagement() {
       <Card className="border-2 border-slate-900/10 rounded-none shadow-none">
         <CardHeader className="border-b-2 border-slate-900/10">
           <CardTitle className="text-xl font-bold">Staff & Roles</CardTitle>
-          <p className="text-xs text-slate-500">Change a role here — it writes straight to the staff record. You cannot change your own role.</p>
+          <p className="text-xs text-slate-500">Manage roles and activate new staff accounts here. New sign-ups remain inactive until approved by an admin.</p>
         </CardHeader>
         <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="bg-slate-900 hover:bg-slate-900">
                 <TableHead className="text-white font-bold">Staff Member</TableHead>
-                <TableHead className="text-white font-bold w-56">Role</TableHead>
+                <TableHead className="text-white font-bold w-40">Role</TableHead>
+                <TableHead className="text-white font-bold w-36">Account</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {staff.length === 0 ? (
-                <TableRow><TableCell colSpan={2} className="text-center py-6 text-slate-500">No staff yet</TableCell></TableRow>
+                <TableRow><TableCell colSpan={3} className="text-center py-6 text-slate-500">No staff yet</TableCell></TableRow>
               ) : staff.map((s) => (
                 <TableRow key={s.id} className="border-b border-slate-900/10">
                   <TableCell className="font-semibold">{s.staff_name}</TableCell>
@@ -104,6 +114,11 @@ export function StaffManagement() {
                         {ROLE_OPTIONS.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
                       </SelectContent>
                     </Select>
+                  </TableCell>
+                  <TableCell>
+                    <Button size="sm" variant={s.is_active ? "outline" : "default"} disabled={savingId === s.id} onClick={() => setActive(s.id, !s.is_active)}>
+                      {s.is_active ? "Deactivate" : "Activate"}
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
