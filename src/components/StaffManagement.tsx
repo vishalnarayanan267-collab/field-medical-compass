@@ -114,6 +114,11 @@ export function StaffManagement() {
                       </SelectContent>
                     </Select>
                   </TableCell>
+                  <TableCell>
+                    <Button size="sm" variant={s.is_active ? "outline" : "default"} disabled={savingId === s.id} onClick={() => setActive(s.id, !s.is_active)}>
+                      {s.is_active ? "Active" : "Activate"}
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
