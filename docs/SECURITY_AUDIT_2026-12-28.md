@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-28  
 **Scope:** Public GitHub repository source, migration files, package manifest, routes and key components.  
-**Not in scope:** Live Supabase catalog/data, deployed environment settings, full Git-history secret scan, authenticated penetration test, production build/lint, restore test.  
+**Not in scope:** Live Supabase catalog/data, deployed environment settings, full Git-history secret scan, authenticated penetration test, database migration execution, restore test.  
 **Conclusion:** Material authorization weaknesses are present in repository migrations and need urgent remediation. This is not a live-environment certification.
 
 ## 1. Evidence reviewed
@@ -82,7 +82,7 @@ The original `src/lib/csv.ts` quoted values but did not neutralize spreadsheet f
 
 **Impact:** A crafted contact/hospital/outcome string can be interpreted as a spreadsheet formula when opened in spreadsheet software.
 
-**Mitigation added on this branch:** exports now use one shared CSV builder which neutralizes formula-leading untrusted text (including whitespace/BOM prefixes), retains normal numeric values, and centralizes AdminDashboard export. A Bun regression script covers commas, quotes, line breaks, formula prefixes and numeric negatives. The same runtime assertions passed in a Node 22 type-stripping harness (with the local import extension adjusted); the committed Bun script and full repository checks have not yet run. CI was added but is not yet activated from the default branch.
+**Mitigation added on this branch:** exports now use one shared CSV builder which neutralizes formula-leading untrusted text (including whitespace/BOM prefixes), retains normal numeric values, and centralizes AdminDashboard export. A Bun regression script covers commas, quotes, line breaks, formula prefixes and numeric negatives. The committed Bun regression script passed in GitHub Actions. TypeScript type-check, ESLint correctness rules, and the production build also passed on the feature-branch PR. The existing repository had 1,549 Prettier-only lint errors; the feature branch disables the Prettier ESLint rule while retaining the other ESLint rules. This is a temporary baseline choice, not a completed formatting cleanup.
 
 ### Unknown — exposed environment file
 A root `.env` file was committed on the public repository. The reviewed diff for the current change showed a Supabase URL and publishable key only; publishable keys are intended for browser use when RLS is enforced. That does not prove a privileged key leaked. Removal from the current feature branch does not erase prior commits.
@@ -119,8 +119,8 @@ No bucket creation or `storage.objects` policy was found in the reviewed migrati
 
 ## 5. Audit status
 
-**Completed on the feature branch:** repository source/migration review, risk identification, architecture/data/workflow/security/AI design docs, RLS test matrix, ADRs, environment-file hygiene, shared spreadsheet-safe CSV export, CSV regression script, and CI workflow definition.
+**Completed on the feature branch:** repository source/migration review, risk identification, architecture/data/workflow/security/AI design docs, RLS test matrix, ADRs, environment-file hygiene, shared spreadsheet-safe CSV export, CSV regression script, CI workflow, staff activation/deactivation UI, pending-activation screen, and removal of the demo-kit hard-delete control. GitHub Actions passed CSV regression checks, TypeScript type-check, ESLint (with the Prettier rule disabled), and production build on commit `1f926fb`; later UI changes still require a fresh CI pass.
 
-**Not completed:** live database introspection, security migration implementation/application, RLS tests, execution of the committed Bun regression script, activation/execution of CI, repository history secret scan, hosting settings inspection, production build/lint verification, penetration test, backup/restore test, Tally reconciliation, production release.
+**Not completed:** live database introspection, execution of the proposed security migration, pgTAP/RLS tests, repository history secret scan, hosting settings inspection, authenticated penetration test, backup/restore test, Tally reconciliation, final regression validation of the latest UI commit, and production release. The migration is a repository proposal only; it has not been applied to any Supabase project.
 
 No claim of production security or production deployment should be made until the remaining checklist is closed.
