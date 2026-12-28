@@ -119,8 +119,8 @@ No bucket creation or `storage.objects` policy was found in the reviewed migrati
 
 ## 5. Audit status
 
-**Completed on the feature branch:** repository source/migration review, risk identification, architecture/data/workflow/security/AI design docs, RLS test matrix, ADRs, environment-file hygiene, shared spreadsheet-safe CSV export, CSV regression script, CI workflow, staff activation/deactivation UI, pending-activation screen, and removal of the demo-kit hard-delete control. GitHub Actions passed CSV regression checks, TypeScript type-check, ESLint (with the Prettier rule disabled), and production build on commit `1f926fb`; later UI changes still require a fresh CI pass.
+**Completed on the feature branch:** repository source/migration review, risk identification, architecture/data/workflow/security/AI design docs, RLS test matrix, ADRs, environment-file hygiene, shared spreadsheet-safe CSV export, CSV regression script, CI workflow, staff activation/deactivation UI, pending-activation screen, and removal of the demo-kit hard-delete control. GitHub Actions passed CSV regression checks, TypeScript type-check, ESLint (with the Prettier rule disabled), and production build on the latest UI commit `bee8d1f`.
 
-**Not completed:** live database introspection, execution of the proposed security migration, pgTAP/RLS tests, repository history secret scan, hosting settings inspection, authenticated penetration test, backup/restore test, Tally reconciliation, final regression validation of the latest UI commit, and production release. The migration is a repository proposal only; it has not been applied to any Supabase project.
+**Not completed:** live database introspection, execution of the proposed security migration, pgTAP/RLS tests, repository history secret scan, hosting settings inspection, authenticated penetration test, backup/restore test, Tally reconciliation, and production release. The migration is a repository proposal only; it has not been applied to any Supabase project.
 
 No claim of production security or production deployment should be made until the remaining checklist is closed.
