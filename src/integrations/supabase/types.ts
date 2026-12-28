@@ -647,6 +647,7 @@ export type Database = {
           created_at: string
           id: string
           role: Database["public"]["Enums"]["app_role"]
+          is_active: boolean
           staff_name: string
         }
         ComputedFields: never
@@ -654,6 +655,7 @@ export type Database = {
           created_at?: string
           id: string
           role?: Database["public"]["Enums"]["app_role"]
+          is_active?: boolean
           staff_name: string
         }
         Update: {
