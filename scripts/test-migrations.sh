@@ -103,4 +103,86 @@ END
 $$;
 SQL
 
+
+-- Verify the RLS boundary for an inactive newly provisioned user.
+INSERT INTO auth.users (id, email, raw_user_meta_data)
+VALUES ('00000000-0000-0000-0000-000000000102', 'inactive@example.invalid', '{"staff_name":"Inactive User"}')
+ON CONFLICT (id) DO NOTHING;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000102', false);
+DO $
+DECLARE
+  v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.h_master;
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Inactive staff can read hospital records';
+  END IF;
+END
+$;
+RESET ROLE;
+
+-- Create two active workers and one admin for ownership and role-escalation tests.
+INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
+ ('00000000-0000-0000-0000-000000000103', 'worker-a@example.invalid', '{"staff_name":"Worker A"}'),
+ ('00000000-0000-0000-0000-000000000104', 'worker-b@example.invalid', '{"staff_name":"Worker B"}'),
+ ('00000000-0000-0000-0000-000000000105', 'admin@example.invalid', '{"staff_name":"CI Admin"}')
+ON CONFLICT (id) DO NOTHING;
+UPDATE public.staff_profiles SET is_active = true WHERE id IN (
+ '00000000-0000-0000-0000-000000000103',
+ '00000000-0000-0000-0000-000000000104',
+ '00000000-0000-0000-0000-000000000105'
+);
+UPDATE public.staff_profiles SET role = 'admin'::public.app_role
+WHERE id = '00000000-0000-0000-0000-000000000105';
+
+INSERT INTO public.h_master (id, h_name, branch_area, city)
+VALUES ('00000000-0000-0000-0000-000000000201', 'CI Hospital', 'Central', 'Madurai')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.daily_visit_logs (id, staff_id, h_id, purpose, outcome_notes, visit_date)
+VALUES ('00000000-0000-0000-0000-000000000202',
+ '00000000-0000-0000-0000-000000000104',
+ '00000000-0000-0000-0000-000000000201',
+ 'Relationship Building', 'Private worker visit', CURRENT_DATE)
+ON CONFLICT (id) DO NOTHING;
+
+-- Worker A can see shared hospital directory, but not Worker B's visit.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000103', false);
+DO $
+DECLARE
+  v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count FROM public.h_master WHERE id = '00000000-0000-0000-0000-000000000201';
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Active worker cannot read shared hospital directory'; END IF;
+  SELECT count(*) INTO v_count FROM public.daily_visit_logs WHERE id = '00000000-0000-0000-0000-000000000202';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'Worker can read another worker visit'; END IF;
+END
+$;
+RESET ROLE;
+
+-- A worker cannot elevate their own role or activate their own account.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000103', false);
+DO $
+BEGIN
+  BEGIN
+    UPDATE public.staff_profiles SET role = 'admin'::public.app_role
+    WHERE id = '00000000-0000-0000-0000-000000000103';
+    RAISE EXCEPTION 'Worker role self-escalation unexpectedly succeeded';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'Worker role self-escalation unexpectedly succeeded' THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE public.staff_profiles SET is_active = false
+    WHERE id = '00000000-0000-0000-0000-000000000103';
+    RAISE EXCEPTION 'Worker self-deactivation unexpectedly succeeded';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'Worker self-deactivation unexpectedly succeeded' THEN RAISE; END IF;
+  END;
+END
+$;
+RESET ROLE;
+
 echo "Database migration smoke checks passed."
