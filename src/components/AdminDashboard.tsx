@@ -17,6 +17,7 @@ import { DirectoryTab } from "./DirectoryTab";
 import { LeaveApprovals } from "./LeaveApprovals";
 import { AdminLocations } from "./AdminLocations";
 import { downloadIcs } from "@/lib/ics";
+import { downloadCsv } from "@/lib/csv";
 import { StaffManagement } from "./StaffManagement";
 import { FollowUpsFeed } from "./FollowUpsFeed";
 import { DemoKitsPanel } from "./DemoKitsPanel";
@@ -105,30 +106,22 @@ export function AdminDashboard({ section, onSectionChange }: { section: string; 
   }, [tasks, dispatchDate]);
 
   function exportCsv() {
-    const headers = ["Date", "Staff", "Hospital", "Branch", "City", "Person Met", "Purpose", "Outcome", "Category", "Amount"];
-    const escape = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""').replace(/\r?\n/g, " ")}"`;
-    const lines = filtered.map((r) => [
-      r.visit_date ?? r.date,
-      r.staff_profiles?.staff_name ?? "",
-      r.h_master?.h_name ?? "",
-      r.h_master?.branch_area ?? "",
-      r.h_master?.city ?? "",
-      r.h_contacts?.contact_name ?? "",
-      r.purpose,
-      r.outcome_notes,
-      r.expense_category ?? "",
-      r.expense_amount,
-    ].map(escape).join(","));
-    const csv = "\uFEFF" + [headers.join(","), ...lines].join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `lifecare_visit_report_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadCsv(
+      `lifecare_visit_report_${new Date().toISOString().slice(0, 10)}.csv`,
+      ["Date", "Staff", "Hospital", "Branch", "City", "Person Met", "Purpose", "Outcome", "Category", "Amount"],
+      filtered.map((r) => [
+        r.visit_date ?? r.date,
+        r.staff_profiles?.staff_name ?? "",
+        r.h_master?.h_name ?? "",
+        r.h_master?.branch_area ?? "",
+        r.h_master?.city ?? "",
+        r.h_contacts?.contact_name ?? "",
+        r.purpose,
+        r.outcome_notes,
+        r.expense_category ?? "",
+        r.expense_amount,
+      ]),
+    );
     toast.success("CSV downloaded");
   }
 
