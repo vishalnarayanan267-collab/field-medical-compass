@@ -5,6 +5,11 @@
 
 BEGIN;
 
+-- New Auth sign-ups are held inactive until an admin activates the staff profile.
+-- Existing records remain active by default, so current staff are not locked out.
+ALTER TABLE public.staff_profiles
+  ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true;
+
 -- Keep authorization helpers outside PostgREST's exposed public schema.
 CREATE SCHEMA IF NOT EXISTS private;
 REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
@@ -20,6 +25,7 @@ AS $$
   SELECT sp.role
   FROM public.staff_profiles AS sp
   WHERE sp.id = (SELECT auth.uid())
+    AND sp.is_active IS TRUE
   LIMIT 1;
 $$;
 
@@ -76,8 +82,8 @@ BEGIN
       'New Staff'
     );
 
-  INSERT INTO public.staff_profiles (id, staff_name, role)
-  VALUES (NEW.id, v_staff_name, 'worker'::public.app_role)
+  INSERT INTO public.staff_profiles (id, staff_name, role, is_active)
+  VALUES (NEW.id, v_staff_name, 'worker'::public.app_role, false)
   ON CONFLICT (id) DO NOTHING;
 
   RETURN NEW;
@@ -105,6 +111,15 @@ BEGIN
 
   IF NEW.id IS DISTINCT FROM OLD.id THEN
     RAISE EXCEPTION 'Staff profile identity cannot be changed';
+  END IF;
+
+  IF NEW.is_active IS DISTINCT FROM OLD.is_active THEN
+    IF OLD.id = (SELECT auth.uid()) THEN
+      RAISE EXCEPTION 'Users cannot activate or deactivate their own account';
+    END IF;
+    IF NOT COALESCE((SELECT private.is_admin()), false) THEN
+      RAISE EXCEPTION 'Only an admin can activate or deactivate staff accounts';
+    END IF;
   END IF;
 
   IF NEW.role IS DISTINCT FROM OLD.role THEN
@@ -547,10 +562,10 @@ BEGIN
     END IF;
   ELSIF TG_TABLE_NAME = 'staff_profiles' THEN
     IF TG_OP <> 'INSERT' THEN
-      v_old := jsonb_build_object('staff_name', OLD.staff_name, 'role', OLD.role);
+      v_old := jsonb_build_object('staff_name', OLD.staff_name, 'role', OLD.role, 'is_active', OLD.is_active);
     END IF;
     IF TG_OP <> 'DELETE' THEN
-      v_new := jsonb_build_object('staff_name', NEW.staff_name, 'role', NEW.role);
+      v_new := jsonb_build_object('staff_name', NEW.staff_name, 'role', NEW.role, 'is_active', NEW.is_active);
     END IF;
   ELSIF TG_TABLE_NAME = 'assigned_tasks' THEN
     IF TG_OP <> 'INSERT' THEN
@@ -745,8 +760,11 @@ WITH CHECK (id = (SELECT auth.uid()) OR (SELECT private.is_admin()));
 CREATE POLICY daily_visit_logs_select_scoped ON public.daily_visit_logs
 FOR SELECT TO authenticated
 USING (
-  staff_id = (SELECT auth.uid())
-  OR (SELECT private.is_accountant_or_admin())
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (
+    staff_id = (SELECT auth.uid())
+    OR (SELECT private.is_accountant_or_admin())
+  )
 );
 CREATE POLICY daily_visit_logs_insert_own ON public.daily_visit_logs
 FOR INSERT TO authenticated
@@ -762,7 +780,10 @@ WITH CHECK ((SELECT private.is_accountant_or_admin()));
 -- Tasks: admin assigns; a worker sees/completes only their own.
 CREATE POLICY assigned_tasks_select_own_or_admin ON public.assigned_tasks
 FOR SELECT TO authenticated
-USING (worker_id = (SELECT auth.uid()) OR (SELECT private.is_admin()));
+USING (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (worker_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+);
 CREATE POLICY assigned_tasks_insert_admin ON public.assigned_tasks
 FOR INSERT TO authenticated
 WITH CHECK (
@@ -772,7 +793,10 @@ WITH CHECK (
 CREATE POLICY assigned_tasks_update_owner_or_admin ON public.assigned_tasks
 FOR UPDATE TO authenticated
 USING (worker_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
-WITH CHECK (worker_id = (SELECT auth.uid()) OR (SELECT private.is_admin()));
+WITH CHECK (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (worker_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+);
 CREATE POLICY assigned_tasks_delete_admin ON public.assigned_tasks
 FOR DELETE TO authenticated
 USING ((SELECT private.is_admin()));
@@ -780,7 +804,10 @@ USING ((SELECT private.is_admin()));
 -- Follow-ups: owner may create and complete; admin has team-wide control.
 CREATE POLICY follow_ups_select_owner_or_admin ON public.follow_ups
 FOR SELECT TO authenticated
-USING (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()));
+USING (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+);
 CREATE POLICY follow_ups_insert_owner ON public.follow_ups
 FOR INSERT TO authenticated
 WITH CHECK (
@@ -790,12 +817,18 @@ WITH CHECK (
 CREATE POLICY follow_ups_update_owner_or_admin ON public.follow_ups
 FOR UPDATE TO authenticated
 USING (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
-WITH CHECK (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()));
+WITH CHECK (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+);
 
 -- Weekly plans: staff read their own; admin creates/updates team plans.
 CREATE POLICY weekly_plans_select_owner_or_admin ON public.weekly_plans
 FOR SELECT TO authenticated
-USING (worker_id = (SELECT auth.uid()) OR (SELECT private.is_admin()));
+USING (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (worker_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+);
 CREATE POLICY weekly_plans_insert_admin ON public.weekly_plans
 FOR INSERT TO authenticated
 WITH CHECK ((SELECT private.is_admin()) AND created_by = (SELECT auth.uid()));
@@ -807,7 +840,10 @@ WITH CHECK ((SELECT private.is_admin()));
 -- Leave requests: workers create/read/update their own pending request; admin decides.
 CREATE POLICY staff_leaves_select_owner_or_admin ON public.staff_leaves
 FOR SELECT TO authenticated
-USING (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()));
+USING (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+);
 CREATE POLICY staff_leaves_insert_owner ON public.staff_leaves
 FOR INSERT TO authenticated
 WITH CHECK (
@@ -817,18 +853,27 @@ WITH CHECK (
 CREATE POLICY staff_leaves_update_owner_pending_or_admin ON public.staff_leaves
 FOR UPDATE TO authenticated
 USING (
-  (staff_id = (SELECT auth.uid()) AND status = 'Pending')
-  OR (SELECT private.is_admin())
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (
+    (staff_id = (SELECT auth.uid()) AND status = 'Pending')
+    OR (SELECT private.is_admin())
+  )
 )
 WITH CHECK (
-  (staff_id = (SELECT auth.uid()) AND status = 'Pending')
-  OR (SELECT private.is_admin())
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (
+    (staff_id = (SELECT auth.uid()) AND status = 'Pending')
+    OR (SELECT private.is_admin())
+  )
 );
 
 -- Location data is event-based, not continuous. Staff read own; admin can inspect team.
 CREATE POLICY staff_locations_select_owner_or_admin ON public.staff_locations
 FOR SELECT TO authenticated
-USING (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()));
+USING (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+);
 CREATE POLICY staff_locations_insert_owner ON public.staff_locations
 FOR INSERT TO authenticated
 WITH CHECK (
@@ -856,8 +901,11 @@ WITH CHECK ((SELECT private.is_accountant_or_admin()));
 CREATE POLICY collections_select_owner_or_finance ON public.collections
 FOR SELECT TO authenticated
 USING (
-  collected_by = (SELECT auth.uid())
-  OR (SELECT private.is_accountant_or_admin())
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (
+    collected_by = (SELECT auth.uid())
+    OR (SELECT private.is_accountant_or_admin())
+  )
 );
 CREATE POLICY collections_insert_self ON public.collections
 FOR INSERT TO authenticated
@@ -877,7 +925,10 @@ WITH CHECK ((SELECT private.is_accountant_or_admin()));
 -- Demo-kit custodian sees their own assets; admins manage inventory and custody.
 CREATE POLICY demo_kits_select_owner_or_admin ON public.demo_kits
 FOR SELECT TO authenticated
-USING (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()));
+USING (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+);
 CREATE POLICY demo_kits_insert_custodian_or_admin ON public.demo_kits
 FOR INSERT TO authenticated
 WITH CHECK (
@@ -887,7 +938,10 @@ WITH CHECK (
 CREATE POLICY demo_kits_update_custodian_or_admin ON public.demo_kits
 FOR UPDATE TO authenticated
 USING (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
-WITH CHECK (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()));
+WITH CHECK (
+  (SELECT private.current_app_role()) IS NOT NULL
+  AND (staff_id = (SELECT auth.uid()) OR (SELECT private.is_admin()))
+);
 
 -- No client-side insert/update/delete policy for the audit trail.
 CREATE POLICY audit_events_select_admin_or_finance ON public.audit_events
