@@ -29,7 +29,8 @@ function Index() {
   const [ready, setReady] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
   const [name, setName] = useState<string>("");
-  const [isActive, setIsActive] = useState<boolean | null>(null);\n  const [profileError, setProfileError] = useState<string | null>(null);
+  const [isActive, setIsActive] = useState<boolean | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>("field");
   const [section, setSection] = useState<WorkerSection>("home");
   const [adminSection, setAdminSection] = useState("reports");
@@ -44,12 +45,17 @@ function Index() {
         navigate({ to: "/auth", replace: true });
         return;
       }
-      const { data: profile } = await supabase
+      const { data: profile, error: profileLoadError } = await supabase
         .from("staff_profiles")
         .select("role,staff_name,is_active")
         .eq("id", data.user.id)
         .maybeSingle();
       if (cancelled) return;
+      if (profileLoadError) {
+        setProfileError("We could not verify your staff access. Please contact the LifeCare administrator.");
+        setReady(true);
+        return;
+      }
       const r = (profile?.role as Role) ?? "worker";
       setRole(r);
       setName(profile?.staff_name ?? data.user.email ?? "");
