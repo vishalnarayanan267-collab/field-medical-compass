@@ -965,7 +965,7 @@ USING (
 
 -- Lock down legacy helpers when upgrading an existing schema. A fresh install
 -- may not contain these historical functions, so resolve them conditionally.
-DO $
+DO $$
 DECLARE
   v_signature text;
 BEGIN
@@ -979,7 +979,7 @@ BEGIN
     END IF;
   END LOOP;
 END
-$;
+$$;
 
 -- Keep trigger helper functions unavailable as direct RPCs.
 REVOKE ALL ON FUNCTION private.guard_staff_profile_update() FROM PUBLIC, anon, authenticated;
