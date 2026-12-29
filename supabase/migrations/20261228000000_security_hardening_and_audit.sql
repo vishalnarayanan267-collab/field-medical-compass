@@ -963,10 +963,23 @@ USING (
   )
 );
 
--- Lock down the old public arbitrary-user role helper and legacy definer functions.
-REVOKE ALL ON FUNCTION public.has_role(uuid, public.app_role) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.prevent_role_self_escalation() FROM PUBLIC, anon, authenticated;
+-- Lock down legacy helpers when upgrading an existing schema. A fresh install
+-- may not contain these historical functions, so resolve them conditionally.
+DO $
+DECLARE
+  v_signature text;
+BEGIN
+  FOREACH v_signature IN ARRAY ARRAY[
+    'public.has_role(uuid, public.app_role)',
+    'public.handle_new_user()',
+    'public.prevent_role_self_escalation()'
+  ] LOOP
+    IF to_regprocedure(v_signature) IS NOT NULL THEN
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', v_signature);
+    END IF;
+  END LOOP;
+END
+$;
 
 -- Keep trigger helper functions unavailable as direct RPCs.
 REVOKE ALL ON FUNCTION private.guard_staff_profile_update() FROM PUBLIC, anon, authenticated;
