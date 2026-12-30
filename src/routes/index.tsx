@@ -45,11 +45,25 @@ function Index() {
         navigate({ to: "/auth", replace: true });
         return;
       }
-      const { data: profile, error: profileLoadError } = await supabase
+      const loadProfile = () => supabase
         .from("staff_profiles")
         .select("role,staff_name,is_active")
         .eq("id", data.user.id)
         .maybeSingle();
+
+      let { data: profile, error: profileLoadError } = await loadProfile();
+
+      // Only the two fixed, email-verified LifeCare admin identities can be
+      // promoted by this server-checked RPC. All other sign-ups remain inactive.
+      if (!profileLoadError && profile?.is_active !== true) {
+        const { data: adminClaim } = await supabase.rpc("claim_lifecare_admin_access");
+        if (adminClaim === true) {
+          const refreshed = await loadProfile();
+          profile = refreshed.data;
+          profileLoadError = refreshed.error;
+        }
+      }
+
       if (cancelled) return;
       if (profileLoadError) {
         setProfileError("We could not verify your staff access. Please contact the LifeCare administrator.");

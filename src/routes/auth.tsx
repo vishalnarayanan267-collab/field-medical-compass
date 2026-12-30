@@ -50,15 +50,19 @@ function AuthPage() {
   async function signUp() {
     if (!name.trim()) return toast.error("Enter your name");
     setBusy(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { data: { staff_name: name }, emailRedirectTo: window.location.origin },
     });
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success("Account created");
-    navigate({ to: "/", replace: true });
+    if (data.session) {
+      toast.success("Account created. Checking access…");
+      navigate({ to: "/", replace: true });
+    } else {
+      toast.success("Account created. Check your email to confirm it, then sign in.");
+    }
   }
 
   const PasswordField = (
@@ -114,7 +118,7 @@ function AuthPage() {
               <Button onClick={signUp} disabled={busy} className="w-full h-12 font-bold rounded-none bg-slate-900 hover:bg-slate-800">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create Account"}
               </Button>
-              <p className="text-xs text-slate-500">New accounts start as <b>Worker</b>. Admin can promote to accountant/admin.</p>
+              <p className="text-xs text-slate-500">New accounts remain inactive until approved. Only the two verified LifeCare admin email accounts are eligible for initial admin access.</p>
             </TabsContent>
           </Tabs>
         </CardContent>
